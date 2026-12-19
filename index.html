@@ -122,7 +122,10 @@ body.menu #hud,body.menu #bar,body.menu #left{visibility:hidden}
 .build .e{border-color:var(--ye);color:var(--ye)}.build .s{border-color:var(--gr);color:var(--gr)}
 @media (max-width:560px){#deck{flex-direction:column;align-items:stretch}.card{max-width:none;min-height:0;flex:0 0 auto;display:grid;grid-template-columns:64px 1fr;text-align:left;column-gap:14px;row-gap:2px;padding:10px 12px}.card .ic{grid-row:1/7;width:44px;height:44px;margin:12px 10px;align-self:center}.card .ic span{font-size:11px}.card .lv{margin-top:2px}}
 .build{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;max-width:520px;font-size:10px}
-.build span{border:1px solid var(--vi);padding:3px 6px;color:var(--vi)}
+.build span,.build button{border:1px solid var(--vi);padding:3px 6px;color:var(--vi)}
+.build button{padding:7px 9px;font-size:11px;font-weight:700}.build button.on{background:currentColor}.build button.on b{color:#000}.build button b{font-weight:700}
+.pinfo{width:100%;max-width:420px;min-height:74px;border:1px solid rgba(180,107,255,.5);padding:10px;font-size:12px;font-weight:500;line-height:1.5;text-align:left}
+.pinfo b{display:block;color:var(--ye);font-size:13px;letter-spacing:.06em;margin-bottom:3px}.pinfo i{font-style:normal;color:var(--ye)}.pinfo .hint{opacity:.6;text-align:center;padding-top:16px}
 #over h2,#pause h2{margin:0;font-size:clamp(28px,9vw,56px);font-weight:900;letter-spacing:.1em}
 </style>
 <div id="cards" class="ov">
@@ -132,10 +135,10 @@ body.menu #hud,body.menu #bar,body.menu #left{visibility:hidden}
   <div id="deck"></div>
   <button class="btn mg" id="reroll" style="padding:9px 18px;font-size:12px"></button>
 </div>
-<div id="pause" class="ov"><h2 class="neon" data-t>PAUSE</h2><div class="build" id="pb"></div><div class="mix">
+<div id="pause" class="ov"><h2 class="neon" data-t>PAUSE</h2><div class="build" id="pb"></div><div id="pinfo" class="pinfo"></div><button class="btn" id="resume" data-t>WEITER</button><div class="mix">
  <label><span id="musicName" data-t>MUSIK</span><input type="range" min="0" max="100" id="music" aria-labelledby="musicName"><output for="music"></output></label>
  <label><span id="effectsName" data-t>EFFEKTE</span><input type="range" min="0" max="100" id="effects" aria-labelledby="effectsName"><output for="effects"></output></label>
-</div><button class="btn" id="resume" data-t>WEITER</button><div class="tools"><button class="lang"></button><button data-mute aria-label="Ton an/aus">♪</button></div></div>
+</div><div class="tools"><button class="lang"></button><button data-mute aria-label="Ton an/aus">♪</button></div></div>
 <div id="over" class="ov"><button class="corner" data-mute aria-label="Ton an/aus">♪</button><h2 class="neon" data-t>KERN ZERSTÖRT</h2><div id="ot" style="color:var(--ye);letter-spacing:.2em;font-size:14px"></div><div id="rw"></div><div class="build" id="ob"></div><div class="meta"></div><button class="btn" id="again" data-t>NOCHMAL</button></div>
 
 <script>
@@ -144,17 +147,17 @@ const $=i=>document.getElementById(i), TAU=Math.PI*2, R=Math.random, cv=$('c'), 
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 
 /* ---------- Sprache: Deutsch ist Quelltext, EN übersetzt per Tabelle ---------- */
-const EN={'MUSIK':'MUSIC','EFFEKTE':'EFFECTS','TON AN/AUS':'SOUND ON/OFF','TON STUMMSCHALTEN':'MUTE SOUND',
+const EN={'+{0} % Schaden':'+{0}% damage','+{0} % Feuerrate':'+{0}% fire rate','+{0} % Projektilgeschwindigkeit':'+{0}% projectile speed','+{0} max. HP':'+{0} max HP','+{0} HP pro Sekunde':'+{0} HP per second','{0} % Krit-Chance, Krits durchschlagen 2 Gegner':'{0}% crit chance, crits pierce 2 enemies','{0} Projektile pro Salve, je {1} % Schaden':'{0} projectiles per salvo, {1}% damage each','Projektile durchschlagen {0} Gegner':'Projectiles pierce {0} enemies','Projektile springen {0}× zum nächsten Gegner':'Projectiles bounce {0}× to the next enemy','Krits machen {0}-fachen Schaden':'Crits deal {0}× damage','Brand: {0} Schaden pro Sekunde für {1} s, springt beim Tod über':'Burn: {0} damage per second for {1} s, spreads on death','Verlangsamt um {0} % im Umkreis, Verlangsamte erleiden +{1} % Schaden':'Slows by {0}% in an area, slowed enemies take +{1}% damage','+{0} HP pro Abschuss':'+{0} HP per kill','Schild blockt einen Treffer und lädt in {0} s nach':'Shield blocks one hit and recharges in {0} s','{0} % Chance auf Kettenblitz zu {1} Gegnern':'{0}% chance of chain lightning to {1} enemies','Getroffene erleiden +{0} % Schaden':'Hit enemies take +{0}% damage','Treffer explodieren mit {0} % Schaden im Radius {1}':'Hits explode for {0}% damage in radius {1}','{0} Klingen kreisen um den Kern':'{0} blades orbit the core','Schockwelle alle {0} s im Radius {1}':'Shockwave every {0} s in radius {1}','Schüsse nach hinten: {0}':'Shots backwards: {0}','Getötete explodieren mit {0} % ihrer HP':'Killed enemies explode for {0}% of their HP','+{0} % Schaden, −{1} % max. HP':'+{0}% damage, −{1}% max HP','Tippe einen Effekt an, um zu sehen, was er gerade bewirkt.':'Tap an effect to see what it currently does.','MUSIK':'MUSIC','EFFEKTE':'EFFECTS','TON AN/AUS':'SOUND ON/OFF','TON STUMMSCHALTEN':'MUTE SOUND',
 'Dein Kern kämpft von allein.<br>Nach jeder Welle wählst du eine Karte.<br>Gegenstände und Turbo zündest du selbst.':'Your core fights on its own.<br>After each wave you pick a card.<br>You trigger items and Overdrive yourself.',
 'NEUER LAUF':'NEW RUN','KARTE WÄHLEN':'CHOOSE A CARD','TURBO':'OVERDRIVE','VERBESSERUNGEN':'UPGRADES','SCHADEN':'DAMAGE','TEMPO':'SPEED','LEBEN':'HEALTH','WEITER':'RESUME','KERN ZERSTÖRT':'CORE DESTROYED','NOCHMAL':'AGAIN','WELLE':'WAVE','BOSSWELLE':'BOSS WAVE','GEGNER':'ENEMIES','NEU MISCHEN':'REROLL','STUFE':'LEVEL','keine Karten':'no cards','PUNKTE':'POINTS','REKORD':'RECORD','SYNERGIE':'SYNERGY','Evolution ab Stufe':'Evolves at level','Synergie mit':'Synergy with',
 'STANDARD':'COMMON','SELTEN':'RARE','EPISCH':'EPIC','LEGENDÄR':'LEGENDARY','SCHWARM':'SWARM','GEPANZERT':'ARMORED','BLITZANGRIFF':'BLITZ','ZANGE':'PINCER',
 'SCHADENSTYP · FEUER':'DAMAGE TYPE · FIRE','SCHADENSTYP · EIS':'DAMAGE TYPE · ICE','SCHADENSTYP · SCHOCK':'DAMAGE TYPE · SHOCK','SCHADENSTYP · SÄURE':'DAMAGE TYPE · ACID','SCHADENSTYP · EXPLOSIV':'DAMAGE TYPE · EXPLOSIVE',
-'Überladung':'Overcharge','+25 % Schaden':'+25% damage','Schnellfeuer':'Rapid Fire','+20 % Feuerrate':'+20% fire rate','Railspule':'Rail Coil','+30 % Projektil­geschwindigkeit':'+30% projectile speed','Panzerplatten':'Armor Plating','+40 max. HP, heilt 40':'+40 max HP, heals 40','Nanobots':'Nanobots','+1,5 HP pro Sekunde':'+1.5 HP per second','Zieloptik':'Targeting Optics','+10 % Krit-Chance':'+10% crit chance',
-'Mehrfachschuss':'Multishot','+1 Projektil pro Salve':'+1 projectile per salvo','Durchschlag':'Piercing','Projektile durchschlagen +1 Gegner':'Projectiles pierce +1 enemy','Abpraller':'Ricochet','Projektile springen +1× zum nächsten Gegner':'Projectiles bounce +1× to the next enemy','Hohlspitze':'Hollow Point','+50 % Krit-Schaden':'+50% crit damage',
-'Plasma':'Plasma','Treffer entzünden: Brandschaden über 3 s':'Hits ignite: burn damage over 3 s','Kryo':'Cryo','Treffer verlangsamen Gegner stärker':'Hits slow enemies more','Sog':'Siphon','+1 HP pro Abschuss':'+1 HP per kill','Aegis':'Aegis','Schild blockt einen Treffer, lädt schneller nach':'Shield blocks one hit, recharges faster','Glückschip':'Lucky Chip','Seltenere Karten erscheinen häufiger':'Rarer cards show up more often',
-'Tesla':'Tesla','Chance auf Kettenblitz zu weiteren Gegnern':'Chance of chain lightning to more enemies','Korrosion':'Corrosion','Getroffene erleiden +20 % Schaden':'Hit enemies take +20% damage','Sprengköpfe':'Warheads','Treffer explodieren, größerer Radius':'Hits explode, larger radius','Orbitalklingen':'Orbital Blades','+1 Klinge kreist um den Kern':'+1 blade orbits the core','Pulsnova':'Pulse Nova','Regelmäßige Schockwelle um den Kern':'Periodic shockwave around the core',
+'Überladung':'Overcharge','+25 % Schaden':'+25% damage','Schnellfeuer':'Rapid Fire','+20 % Feuerrate':'+20% fire rate','Railspule':'Rail Coil','+30 % Projektil­geschwindigkeit':'+30% projectile speed','Panzerplatten':'Armor Plating','+40 max. HP, heilt 40':'+40 max HP, heals 40','Nanobots':'Nanobots','+1,5 HP pro Sekunde':'+1.5 HP per second','Zieloptik':'Targeting Optics','+18 % Krit-Chance, Krits durchschlagen':'+18% crit chance, crits pierce',
+'Mehrfachschuss':'Multishot','+1 Projektil pro Salve, etwas weniger Schaden je Projektil':'+1 projectile per salvo, slightly less damage each','Durchschlag':'Piercing','Projektile durchschlagen +1 Gegner':'Projectiles pierce +1 enemy','Abpraller':'Ricochet','Projektile springen +1× zum nächsten Gegner':'Projectiles bounce +1× to the next enemy','Hohlspitze':'Hollow Point','+100 % Krit-Schaden':'+100% crit damage',
+'Plasma':'Plasma','Treffer entzünden: Brandschaden über 4 s, springt beim Tod über':'Hits ignite: burn damage over 4 s, spreads on death','Kryo':'Cryo','Treffer verlangsamen; auch im Umkreis; Verlangsamte erleiden +8 % Schaden':'Hits slow; also nearby; slowed enemies take +8% damage','Sog':'Siphon','+1 HP pro Abschuss':'+1 HP per kill','Aegis':'Aegis','Schild blockt einen Treffer, lädt schneller nach':'Shield blocks one hit, recharges faster','Glückschip':'Lucky Chip','Seltenere Karten erscheinen häufiger':'Rarer cards show up more often',
+'Tesla':'Tesla','Chance auf Kettenblitz; ohne weiteres Ziel entlädt er sich im Ziel':'Chance of chain lightning; with no other target it discharges into the target','Korrosion':'Corrosion','Getroffene erleiden +20 % Schaden':'Hit enemies take +20% damage','Sprengköpfe':'Warheads','Treffer explodieren, größerer Radius':'Hits explode, larger radius','Orbitalklingen':'Orbital Blades','+1 Klinge kreist um den Kern':'+1 blade orbits the core','Pulsnova':'Pulse Nova','Regelmäßige Schockwelle um den Kern':'Periodic shockwave around the core',
 'Zielsuchend':'Homing','Projektile lenken auf Gegner ein':'Projectiles steer toward enemies','Heckgeschütz':'Rear Gun','+1 Schuss nach hinten':'+1 shot backwards','Kettenreaktion':'Chain Reaction','Gegner explodieren beim Tod':'Enemies explode on death','Glaskanone':'Glass Cannon','+60 % Schaden, −25 % max. HP':'+60% damage, −25% max HP','Zwillingskern':'Twin Core','+50 % Feuerrate':'+50% fire rate',
-'Railgun':'Railgun','+30 % Schaden, +2 Durchschlag':'+30% damage, +2 pierce','Gatling':'Gatling','+40 % Feuerrate':'+40% fire rate','Fächersturm':'Fan Storm','+3 Projektile im breiten Fächer':'+3 projectiles in a wide fan','Inferno':'Inferno','Brennende Gegner entzünden beim Tod ihre Nachbarn':'Burning enemies ignite their neighbors on death','Nullpunkt':'Absolute Zero','Treffer können Gegner komplett einfrieren':'Hits can freeze enemies solid','Gewitter':'Thunderstorm','Alle 2,5 s schlägt ein Blitz ein':'Lightning strikes every 2.5 s','Sägering':'Saw Ring','Zweiter Klingenring, doppelter Schaden':'Second blade ring, double damage','Supernova':'Supernova','Größerer Radius, stößt Gegner zurück':'Larger radius, knocks enemies back',
+'Railgun':'Railgun','+30 % Schaden, +2 Durchschlag':'+30% damage, +2 pierce','Gatling':'Gatling','+40 % Feuerrate':'+40% fire rate','Fächersturm':'Fan Storm','+3 Projektile im breiten Fächer':'+3 projectiles in a wide fan','Inferno':'Inferno','Brand springt weiter und brennt 50 % stärker':'Fire spreads farther and burns 50% stronger','Nullpunkt':'Absolute Zero','Treffer können Gegner komplett einfrieren':'Hits can freeze enemies solid','Gewitter':'Thunderstorm','Alle 2,5 s schlägt ein Blitz ein':'Lightning strikes every 2.5 s','Sägering':'Saw Ring','Zweiter Klingenring, doppelter Schaden':'Second blade ring, double damage','Supernova':'Supernova','Größerer Radius, stößt Gegner zurück':'Larger radius, knocks enemies back',
 'Thermoschock':'Thermal Shock','Brennende, verlangsamte Gegner zerspringen bei Treffern':'Burning, slowed enemies shatter when hit','Leitsäure':'Conductive Acid','Kettenblitz doppelt so oft auf korrodierte Ziele, +2 Sprünge':'Chain lightning twice as often on corroded targets, +2 jumps','Plasmabogen':'Plasma Arc','Kettenblitze entzünden ihre Ziele':'Chain lightning ignites its targets','Kaskade':'Cascade','Todesexplosionen 50 % größer und stärker':'Death explosions 50% larger and stronger','Rundumfeuer':'Ring Fire','Jede 4. Salve feuert einen vollen Ring':'Every 4th salvo fires a full ring','Exekution':'Execution','Krits töten Gegner unter 20 % HP sofort':'Crits instantly kill enemies below 20% HP','Reaktivpanzer':'Reactive Armor','Schildtreffer lösen eine doppelt starke Nova aus':'Shield hits trigger a double-strength nova','Überheilung':'Overheal','Heilung bei vollen HP lädt den Turbo':'Healing at full HP charges the Overdrive','Klingenwurf':'Blade Throw','Klingen verschießen bei Treffern ein Projektil':'Blades fire a projectile on hit'};
 let lang='de';try{lang=localStorage.getItem('nb-lang')||((navigator.language||'de').toLowerCase().startsWith('de')?'de':'en')}catch(e){}
 const tr=x=>lang==='en'&&EN[x]||x;
@@ -162,7 +165,7 @@ function applyLang(){
  document.documentElement.lang=lang;sound.refresh();
  document.querySelectorAll('[data-t]').forEach(el=>{if(!el.dataset.de)el.dataset.de=el.innerHTML;el.innerHTML=tr(el.dataset.de)});
  document.querySelectorAll('.lang').forEach(b=>b.textContent=lang==='de'?'ENGLISH':'DEUTSCH');
- $('wv').textContent=tr('WELLE')+' '+Math.max(1,S.wave);$('pb').innerHTML=buildHTML();menuText();renderMeta();
+ $('wv').textContent=tr('WELLE')+' '+Math.max(1,S.wave);renderPause();menuText();renderMeta();
 }
 function menuText(){
  const best=M.best;
@@ -206,17 +209,17 @@ const CARDS=[
  {id:'pspd',ic:'VEL',n:'Railspule',r:0,max:6,d:'+30 % Projektil­geschwindigkeit'},
  {id:'hp',ic:'HP',n:'Panzerplatten',r:0,max:99,d:'+40 max. HP, heilt 40'},
  {id:'regen',ic:'REG',n:'Nanobots',r:0,max:10,d:'+1,5 HP pro Sekunde'},
- {id:'crit',ic:'CRT',n:'Zieloptik',r:0,max:8,d:'+10 % Krit-Chance'},
- {id:'multi',ev:{at:5,n:'Fächersturm',d:'+3 Projektile im breiten Fächer'},ic:'×N',n:'Mehrfachschuss',r:1,max:6,d:'+1 Projektil pro Salve'},
+ {id:'crit',ic:'CRT',n:'Zieloptik',r:0,max:8,d:'+18 % Krit-Chance, Krits durchschlagen'},
+ {id:'multi',ev:{at:5,n:'Fächersturm',d:'+3 Projektile im breiten Fächer'},ic:'×N',n:'Mehrfachschuss',r:1,max:6,d:'+1 Projektil pro Salve, etwas weniger Schaden je Projektil'},
  {id:'pierce',ic:'PRC',n:'Durchschlag',r:1,max:6,d:'Projektile durchschlagen +1 Gegner'},
  {id:'bounce',ic:'RIC',n:'Abpraller',r:1,max:5,d:'Projektile springen +1× zum nächsten Gegner'},
- {id:'critd',ic:'CR×',n:'Hohlspitze',r:1,max:10,d:'+50 % Krit-Schaden'},
- {id:'burn',ev:{at:4,n:'Inferno',d:'Brennende Gegner entzünden beim Tod ihre Nachbarn'},ic:'FIR',n:'Plasma',r:1,max:6,t:'SCHADENSTYP · FEUER',d:'Treffer entzünden: Brandschaden über 3 s'},
- {id:'cryo',ev:{at:4,n:'Nullpunkt',d:'Treffer können Gegner komplett einfrieren'},ic:'ICE',n:'Kryo',r:1,max:5,t:'SCHADENSTYP · EIS',d:'Treffer verlangsamen Gegner stärker'},
+ {id:'critd',ic:'CR×',n:'Hohlspitze',r:1,max:10,d:'+100 % Krit-Schaden'},
+ {id:'burn',ev:{at:4,n:'Inferno',d:'Brand springt weiter und brennt 50 % stärker'},ic:'FIR',n:'Plasma',r:1,max:6,t:'SCHADENSTYP · FEUER',d:'Treffer entzünden: Brandschaden über 4 s, springt beim Tod über'},
+ {id:'cryo',ev:{at:4,n:'Nullpunkt',d:'Treffer können Gegner komplett einfrieren'},ic:'ICE',n:'Kryo',r:1,max:5,t:'SCHADENSTYP · EIS',d:'Treffer verlangsamen; auch im Umkreis; Verlangsamte erleiden +8 % Schaden'},
  {id:'vamp',ic:'VMP',n:'Sog',r:1,max:6,d:'+1 HP pro Abschuss'},
  {id:'shield',ic:'SHD',n:'Aegis',r:1,max:4,d:'Schild blockt einen Treffer, lädt schneller nach'},
  {id:'luck',ic:'LCK',n:'Glückschip',r:1,max:4,d:'Seltenere Karten erscheinen häufiger'},
- {id:'shock',ev:{at:4,n:'Gewitter',d:'Alle 2,5 s schlägt ein Blitz ein'},ic:'ZAP',n:'Tesla',r:2,max:5,t:'SCHADENSTYP · SCHOCK',d:'Chance auf Kettenblitz zu weiteren Gegnern'},
+ {id:'shock',ev:{at:4,n:'Gewitter',d:'Alle 2,5 s schlägt ein Blitz ein'},ic:'ZAP',n:'Tesla',r:2,max:5,t:'SCHADENSTYP · SCHOCK',d:'Chance auf Kettenblitz; ohne weiteres Ziel entlädt er sich im Ziel'},
  {id:'acid',ic:'ACD',n:'Korrosion',r:2,max:5,t:'SCHADENSTYP · SÄURE',d:'Getroffene erleiden +20 % Schaden'},
  {id:'boom',ic:'EXP',n:'Sprengköpfe',r:2,max:5,t:'SCHADENSTYP · EXPLOSIV',d:'Treffer explodieren, größerer Radius'},
  {id:'orb',ev:{at:4,n:'Sägering',d:'Zweiter Klingenring, doppelter Schaden'},ic:'ORB',n:'Orbitalklingen',r:2,max:6,d:'+1 Klinge kreist um den Kern'},
@@ -263,11 +266,13 @@ const stars=Array.from({length:90},()=>({x:R()*2-1,y:R()*2-1,z:.3+R()*.9,p:R()*T
 const core={storm:2,inv:0,hp:100,ang:-Math.PI/2,cd:0,sh:0,nova:0,orb:0,hit:0};
 const aim={on:false,x:0,y:0};
 const u=k=>ups[k]||0;
+// Balance-Stellschrauben: ms = Exponent, mit dem der Schaden je Projektil bei Mehrfachschuss sinkt
+const BAL={ms:.5,cryoV:.08,cryoT:3.5,cryoR:45,burn:.55,burnT:4,burnR:75,zapCh:.35,zapChL:.13,zapD:1,zapSolo:1,orb:4,orbCd:.2,orbR:110,nova:5,crit:.18,critD:1,boomR:55,boomRL:18,boomD:1,chainD:.3,boss:.35,heal:.15};
 function calc(){
  P.dmg=12*(1+.25*u('dmg'))*(1+.6*u('glass'));
  P.rate=2.4*(1+.2*u('rate'))*(1+.5*u('twin'));
  P.pspd=520*(1+.3*u('pspd'));
- P.crit=.05+.1*u('crit'); P.critM=2+.5*u('critd');
+ P.crit=.05+BAL.crit*u('crit'); P.critM=2+BAL.critD*u('critd');
  P.maxhp=Math.round((100+40*u('hp')+10*M.hp)*Math.pow(.75,u('glass')));
  core.hp=Math.min(core.hp,P.maxhp);
  SY={};for(const x of SYN)SY[x.id]=u(x.a)>0&&u(x.b)>0;
@@ -703,7 +708,7 @@ const snd=sound.snd;
 function buildWave(w){
  const r=rng(S.seed+w*7919),boss=w%5===0;
  let mod=(!boss&&w>=3&&r()<.4)?MODS[1+(r()*4|0)]:null;
- let budget=8+w*3.2+Math.pow(w,1.5)*.6, hpM=(1+.11*(w-1))*Math.pow(1.035,w-1)*Math.pow(1.06,Math.max(0,w-14)), vM=1+Math.min(.6,.012*w), dur=7+Math.min(18,w*.8);
+ let budget=8+w*3.2+Math.pow(w,1.5)*.6, hpM=(1+.11*(w-1))*Math.pow(1.035,w-1)*Math.pow(1.06,Math.max(0,w-14))*Math.pow(1.04,Math.max(0,w-25)), vM=1+Math.min(.6,.012*w), dur=7+Math.min(18,w*.8);
  let pool=Object.keys(ET).filter(k=>ET[k].from&&ET[k].from<=w);
  if(mod&&mod.n==='SCHWARM'){pool=pool.filter(k=>ET[k].cost<3);budget*=1.5;hpM*=.7}
  if(mod&&mod.n==='GEPANZERT'){hpM*=1.5;budget*=.75}
@@ -730,7 +735,7 @@ function buildWave(w){
 }
 function spawn(k,a,x,y,el){
  let T=ET[k];if(el)T=Object.assign({},T,{r:T.r*1.3,hp:T.hp*3.5,d:T.d*1.5,pt:T.pt*4,el:1});
- const bm=T.boss?(1+.5*(S.wave/5-1)):1;
+ const bm=T.boss?(1+BAL.boss*(S.wave/5-1)):1;
  if(x===undefined){const hw=W/2/SC+40,hh=H/2/SC+40,d=Math.min(hw/Math.abs(Math.cos(a)||1e-6),hh/Math.abs(Math.sin(a)||1e-6));x=Math.cos(a)*d;y=Math.sin(a)*d}
  const hp=T.hp*S.hpM*bm;
  en.push({k,T,x,y,hp,max:hp,rot:R()*TAU,ph:R()*TAU,fl:0,burn:0,burnT:0,slow:0,slowT:0,vuln:0,vulnT:0,oc:0,tc:0,frz:0,sc:1+R()*2,dead:false});
@@ -750,7 +755,7 @@ function burst(x,y,c,n,v,dir,spr){if(pa.length>PMAX)n=Math.ceil(n/5);for(let i=0
 function shards(e){const T=e.T;for(let i=0;i<T.s;i++){const a=e.rot+(i+.5)*TAU/T.s,s=60+R()*150;pa.push({x:e.x+Math.cos(a)*T.r*.8,y:e.y+Math.sin(a)*T.r*.8,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:.5+R()*.4,c:T.c,sh:T.r*.9,rot:a+Math.PI/2,vr:(R()-.5)*14})}}
 function stepPa(dt){for(const p of pa){p.l-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=1-2.5*dt;p.vy*=1-2.5*dt;if(p.sh)p.rot+=p.vr*dt}pa=pa.filter(p=>p.l>0)}
 function damage(e,d,crit){
- if(e.dead)return;if(e.vulnT>0)d*=1+e.vuln;e.hp-=d;e.fl=.08;
+ if(e.dead)return;if(e.vulnT>0)d*=1+e.vuln;if(e.slowT>0)d*=1+BAL.cryoV*u('cryo');e.hp-=d;e.fl=.08;
  if(crit&&txt.length<25)txt.push({x:e.x,y:e.y-e.T.r,s:Math.round(d),l:.6});
  if(e.hp<=0)kill(e);
 }
@@ -763,8 +768,8 @@ function kill(e){
  addOD((T.boss?40:1.2+(T.cost||1)*.9)/(1+S.wave*.1));
  if(T.el||T.boss)dr.push({x:e.x,y:e.y,k:ITK[R()*ITK.length|0],t:0});
  if(u('vamp'))heal(u('vamp'));
- if(u('chain')){const m=SY.kask?1.5:1;pend.push({x:e.x,y:e.y,r:(60+T.r)*m,d:e.max*.3*u('chain')*m})}
- if(EV.burn&&e.burnT>0)for(const o of en){if(!o.dead&&o!==e&&(o.x-e.x)**2+(o.y-e.y)**2<95*95){o.burnT=3;o.burn=Math.max(o.burn,e.burn)}}
+ if(u('chain')){const m=SY.kask?1.5:1;pend.push({x:e.x,y:e.y,r:(60+T.r)*m,d:e.max*BAL.chainD*u('chain')*m})}
+ if(e.burnT>0){const br=(EV.burn?BAL.burnR*1.8:BAL.burnR)**2;for(const o of en){if(!o.dead&&o!==e&&(o.x-e.x)**2+(o.y-e.y)**2<br){o.burnT=BAL.burnT;o.burn=Math.max(o.burn,e.burn)}}}
 }
 function heal(x){const nh=core.hp+x;if(nh>P.maxhp){if(SY.ueber)addOD((nh-P.maxhp)*.4);core.hp=P.maxhp}else core.hp=nh}
 function addOD(x){
@@ -787,7 +792,7 @@ function useItem(i){
  else{S.trauma=1;for(const e of en.slice())if(!e.dead){burst(e.x,e.y,'#ff7a1a',6,200);damage(e,P.dmg*9+e.max*(e.T.boss?.06:.25))}}
 }
 function nova(m){
- const r=(130+25*u('nova'))*(EV.nova?1.5:1);explode(0,0,r,P.dmg*1.5*m,'#ff2bd6','nova');
+ const r=(130+25*u('nova'))*(EV.nova?1.5:1);explode(0,0,r,P.dmg*BAL.nova*m,'#ff2bd6','nova');
  if(EV.nova)for(const e of en){if(!e.dead&&!e.T.boss){const d=Math.hypot(e.x,e.y)||1;if(d<r){e.x+=e.x/d*70;e.y+=e.y/d*70}}}
 }
 function explode(x,y,r,d,c,cue='blast'){
@@ -799,32 +804,33 @@ function zap(from,d,n){
  const seen=new Set([from]);let cur=from;
  for(let i=0;i<n;i++){const t=nearest(cur.x,cur.y,180,seen);if(!t)break;seen.add(t);
   const pts=[[cur.x,cur.y]];for(let j=1;j<5;j++){const f=j/5;pts.push([cur.x+(t.x-cur.x)*f+(R()-.5)*18,cur.y+(t.y-cur.y)*f+(R()-.5)*18])}pts.push([t.x,t.y]);
-  bolts.push({pts,l:.14});burst(t.x,t.y,'#fff23d',5,160);if(SY.plasma){t.burnT=3;t.burn=Math.max(t.burn,P.dmg*.25*u('burn'))}damage(t,d);cur=t}
- if(seen.size>1)snd('zap',cur.x);
+  bolts.push({pts,l:.14});burst(t.x,t.y,'#fff23d',5,160);if(SY.plasma){t.burnT=BAL.burnT;t.burn=Math.max(t.burn,P.dmg*BAL.burn*u('burn'))}damage(t,d);cur=t}
+ if(seen.size>1)snd('zap',cur.x);else if(!from.dead){burst(from.x,from.y,'#fff23d',8,200);snd('zap',from.x);damage(from,d*BAL.zapSolo)} // kein weiteres Ziel: Entladung im Ziel
 }
 function onHit(e,p){
  let d=p.d;const crit=R()<P.crit;if(crit)d*=P.critM;
- if(u('burn')){e.burnT=3;e.burn=Math.max(e.burn,P.dmg*.25*u('burn'))}
- if(u('cryo')){e.slowT=2.5;e.slow=Math.min(.7,.15+.13*u('cryo'))}
+ if(u('burn')){e.burnT=BAL.burnT;e.burn=Math.max(e.burn,P.dmg*BAL.burn*u('burn')*(EV.burn?1.5:1))}
+ if(u('cryo')){const sl=Math.min(.7,.15+.13*u('cryo')),fr=(BAL.cryoR+10*u('cryo'))**2;for(const o of en)if(!o.dead&&(o===e||(o.x-e.x)**2+(o.y-e.y)**2<fr)){o.slowT=BAL.cryoT;o.slow=Math.max(o.slowT>0?o.slow:0,sl)}}
  const wasV=e.vulnT>0;
  if(u('acid')){e.vulnT=4;e.vuln=.2*u('acid')}
  if(EV.cryo&&!e.T.boss&&R()<.12)e.frz=1.5;
+ if(crit&&p.pi!==undefined)p.pi+=2; // Krits durchschlagen das Ziel
  damage(e,d,crit);if(crit||!e.dead)snd(crit?'crit':'hit',e.x);burst(p.x,p.y,crit?'#fff23d':p.c,crit?10:4,crit?230:150,Math.atan2(-p.vy,-p.vx),1.7);
  if(SY.exe&&crit&&!e.dead&&!e.T.boss&&e.hp<e.max*.2){burst(e.x,e.y,'#fff23d',14,260);kill(e)}
  if(SY.thermo&&!e.dead&&e.tc<=0&&e.burnT>0&&e.slowT>0){e.tc=1;explode(e.x,e.y,62,d*.8,'#8fe9ff')}
- if(u('shock')&&R()<(.2+.1*u('shock'))*(SY.leit&&wasV?2:1))zap(e,d*.5,1+u('shock')+(SY.leit?2:0));
- if(u('boom'))explode(p.x,p.y,34+13*u('boom'),d*.5);
+ if(u('shock')&&R()<(BAL.zapCh+BAL.zapChL*u('shock'))*(SY.leit&&wasV?2:1))zap(e,d*BAL.zapD,1+u('shock')+(SY.leit?2:0));
+ if(u('boom'))explode(p.x,p.y,BAL.boomR+BAL.boomRL*u('boom'),d*BAL.boomD);
 }
 function pcol(i){const a=['#ffffff'];if(u('burn'))a.push('#ff7a1a');if(u('cryo'))a.push('#8fe9ff');if(u('shock'))a.push('#fff23d');if(u('acid'))a.push('#3dff9a');return a.length>1?a[1+i%(a.length-1)]:'#ff9af0'}
-let shotN=0;
+let shotN=0,SHM=1;
 function fire(){
- const n=1+u('multi')+(EV.multi?3:0),sp=EV.multi?.15:.13;S.salvo++;
+ const n=1+u('multi')+(EV.multi?3:0),sp=EV.multi?.15:.13;S.salvo++;SHM=Math.pow(n,-BAL.ms);
  for(let i=0;i<n;i++)bullet(core.ang+(i-(n-1)/2)*sp);
  if(SY.ring&&S.salvo%4===0)for(let i=0;i<12;i++)bullet(core.ang+(i+.5)*TAU/12);
  for(let i=0;i<u('rear');i++)bullet(core.ang+Math.PI+(i-(u('rear')-1)/2)*sp);
- snd('shot',Math.cos(core.ang)*90);
+ snd('shot',Math.cos(core.ang)*90);SHM=1;
 }
-function bullet(a,x,y){if(x===undefined){x=Math.cos(a)*24;y=Math.sin(a)*24;burst(x*1.25,y*1.25,'#ffffff',2,170,a,.5)}const b=S.boost>0;pr.push({x,y,px:x,py:y,vx:Math.cos(a)*P.pspd,vy:Math.sin(a)*P.pspd,d:P.dmg*(b?2:1),pi:u('pierce')+(EV.dmg?2:0),bo:u('bounce'),hit:new Set(),l:2.2,c:b?'#fff23d':pcol(shotN++)})}
+function bullet(a,x,y){if(x===undefined){x=Math.cos(a)*24;y=Math.sin(a)*24;burst(x*1.25,y*1.25,'#ffffff',2,170,a,.5)}const b=S.boost>0;pr.push({x,y,px:x,py:y,vx:Math.cos(a)*P.pspd,vy:Math.sin(a)*P.pspd,d:P.dmg*SHM*(b?2:1),pi:u('pierce')+(EV.dmg?2:0),bo:u('bounce'),hit:new Set(),l:2.2,c:b?'#fff23d':pcol(shotN++)})}
 function hurt(d){
  if(core.inv>0)return;core.inv=.3;
  if(u('shield')&&core.sh<=0){burst(0,0,'#2be4ff',24,240);core.sh=Math.max(3,11-2*u('shield'));rings.push({x:0,y:0,r:30,R:90,l:.3,m:.3,c:'#2be4ff'});snd('shield');if(SY.reak)nova(2);return}
@@ -865,7 +871,7 @@ function update(dt){
    e.x+=nx*v*dt;e.y+=ny*v*dt;
    if(T.weave){const w=Math.cos(S.t*3+e.ph)*90*dt*(e.frz>0?0:tm);e.x+=-ny*w;e.y+=nx*w}
   }
-  if(no&&e.oc<=0){for(let k=0;k<(EV.orb?2:1);k++){const or=k?135:78;for(let i=0;i<no;i++){const a=(k?-1:1)*core.orb+i*TAU/no,ox=Math.cos(a)*or,oy=Math.sin(a)*or;if(e.oc<=0&&(e.x-ox)**2+(e.y-oy)**2<(T.r+13)**2){e.oc=.35;snd('blade',ox);burst(ox,oy,'#2be4ff',5,130);if(SY.wurf)bullet(Math.atan2(oy,ox),ox,oy);damage(e,P.dmg*(EV.orb?1.6:.8))}}}}
+  if(no&&e.oc<=0){for(let k=0;k<(EV.orb?2:1);k++){const or=k?BAL.orbR+57:BAL.orbR;for(let i=0;i<no;i++){const a=(k?-1:1)*core.orb+i*TAU/no,ox=Math.cos(a)*or,oy=Math.sin(a)*or;if(e.oc<=0&&(e.x-ox)**2+(e.y-oy)**2<(T.r+13)**2){e.oc=BAL.orbCd;snd('blade',ox);burst(ox,oy,'#2be4ff',5,130);if(SY.wurf)bullet(Math.atan2(oy,ox),ox,oy);damage(e,P.dmg*BAL.orb*(EV.orb?2:1))}}}}
   if(!e.dead&&dist<24+T.r){
    hurt(T.d*(1+S.wave*.04));
    if(T.boss){e.x-=nx*190;e.y-=ny*190}else{e.dead=true;burst(e.x,e.y,T.c,8,150)}
@@ -895,7 +901,7 @@ function update(dt){
  for(const r of rings)r.l-=dt;for(const b of bolts)b.l-=dt;for(const t of txt){t.l-=dt;t.y-=40*dt}
  en=en.filter(e=>!e.dead);pr=pr.filter(p=>p.l>0);eb=eb.filter(b=>!b.dead);
  rings=rings.filter(r=>r.l>0);bolts=bolts.filter(b=>b.l>0);txt=txt.filter(t=>t.l>0);
- if(S.st==='play'&&!S.queue.length&&!en.length){S.st='clear';S.ct=.9;['#2be4ff','#ff2bd6','#fff23d','#b46bff'].forEach(c=>burst(0,0,c,22,420));rings.push({x:0,y:0,r:20,R:260,l:.5,m:.5,c:'#2be4ff'});core.hp=Math.min(P.maxhp,core.hp+P.maxhp*.1)}
+ if(S.st==='play'&&!S.queue.length&&!en.length){S.st='clear';S.ct=.9;['#2be4ff','#ff2bd6','#fff23d','#b46bff'].forEach(c=>burst(0,0,c,22,420));rings.push({x:0,y:0,r:20,R:260,l:.5,m:.5,c:'#2be4ff'});core.hp=Math.min(P.maxhp,core.hp+P.maxhp*BAL.heal)}
 }
 
 /* ---------- Hintergrund ---------- */
@@ -971,7 +977,7 @@ function draw(){
  for(const b of bolts){ctx.beginPath();b.pts.forEach((q,i)=>ctx[i?'lineTo':'moveTo'](q[0],q[1]));glow('#fff23d',1.6)}
  // Kern
  for(const d of dr){const c=ITEMS[d.k].c;poly(d.x,d.y,9+Math.sin(S.t*8)*1.5,4,S.t*3);glow(c,2);poly(d.x,d.y,4,4,-S.t*3);glow('#ffffff',1.2)}
- const no=u('orb');for(let k=0;k<(EV.orb?2:1);k++)for(let i=0;i<no;i++){const a=(k?-1:1)*core.orb+i*TAU/no,or=k?135:78;poly(Math.cos(a)*or,Math.sin(a)*or,EV.orb?12:9,3,a*3);glow(EV.orb?'#fff23d':'#2be4ff',2)}
+ const no=u('orb');for(let k=0;k<(EV.orb?2:1);k++)for(let i=0;i<no;i++){const a=(k?-1:1)*core.orb+i*TAU/no,or=k?BAL.orbR+57:BAL.orbR;poly(Math.cos(a)*or,Math.sin(a)*or,EV.orb?12:9,3,a*3);glow(EV.orb?'#fff23d':'#2be4ff',2)}
  if(S.st!=='menu'){const cc=core.hit>0?'#ff3355':S.od>0?'#fff23d':'#2be4ff';
  if(S.boost>0){ctx.beginPath();ctx.arc(0,0,42,0,TAU*S.boost/8);glow('#fff23d',1.5)}
  if(S.od>0&&pa.length<PMAX)burst(0,0,R()<.5?'#fff23d':'#ff2bd6',2,300);
@@ -995,9 +1001,42 @@ function hud(){
  $('left').textContent=S.st==='play'?tr('GEGNER')+' '+(en.length+S.queue.length):'';
  $('odf').style.width=(S.od>0?S.od/5*100:S.odc)+'%';$('od').classList.toggle('rdy',S.odc>=100&&S.od<=0);
 }
-function buildHTML(){
- let h=Object.keys(ups).map(k=>{const e=CBY[k].ev&&EV[k];return '<span'+(e?' class="e"':'')+'>'+tr(e?CBY[k].ev.n:CBY[k].n)+' '+ups[k]+'</span>'}).join('');
- h+=SYN.filter(x=>SY[x.id]).map(x=>'<span class="s">'+tr(x.n)+'</span>').join('');
+// Was eine Karte auf ihrer aktuellen Stufe insgesamt bewirkt (für die Info im Pausenmenü)
+const nf=x=>(Math.round(x*10)/10).toLocaleString(lang==='de'?'de-DE':'en-US');
+const NOW={
+ dmg:l=>['+{0} % Schaden',[25*l]],rate:l=>['+{0} % Feuerrate',[20*l]],pspd:l=>['+{0} % Projektilgeschwindigkeit',[30*l]],
+ hp:l=>['+{0} max. HP',[40*l]],regen:l=>['+{0} HP pro Sekunde',[nf(1.5*l)]],
+ crit:l=>['{0} % Krit-Chance, Krits durchschlagen 2 Gegner',[Math.min(100,Math.round(P.crit*100))]],
+ multi:l=>{const n=1+l+(EV.multi?3:0);return ['{0} Projektile pro Salve, je {1} % Schaden',[n,Math.round(100*Math.pow(n,-BAL.ms))]]},
+ pierce:l=>['Projektile durchschlagen {0} Gegner',[l+(EV.dmg?2:0)]],bounce:l=>['Projektile springen {0}× zum nächsten Gegner',[l]],
+ critd:l=>['Krits machen {0}-fachen Schaden',[nf(P.critM)]],
+ burn:l=>['Brand: {0} Schaden pro Sekunde für {1} s, springt beim Tod über',[Math.round(P.dmg*BAL.burn*l*(EV.burn?1.5:1)),BAL.burnT]],
+ cryo:l=>['Verlangsamt um {0} % im Umkreis, Verlangsamte erleiden +{1} % Schaden',[Math.round(Math.min(.7,.15+.13*l)*100),Math.round(BAL.cryoV*100*l)]],
+ vamp:l=>['+{0} HP pro Abschuss',[l]],shield:l=>['Schild blockt einen Treffer und lädt in {0} s nach',[Math.max(3,11-2*l)]],
+ luck:l=>['Seltenere Karten erscheinen häufiger',[]],
+ shock:l=>['{0} % Chance auf Kettenblitz zu {1} Gegnern',[Math.min(100,Math.round((BAL.zapCh+BAL.zapChL*l)*100)),1+l+(SY.leit?2:0)]],
+ acid:l=>['Getroffene erleiden +{0} % Schaden',[20*l]],
+ boom:l=>['Treffer explodieren mit {0} % Schaden im Radius {1}',[Math.round(BAL.boomD*100),BAL.boomR+BAL.boomRL*l]],
+ orb:l=>['{0} Klingen kreisen um den Kern',[l*(EV.orb?2:1)]],
+ nova:l=>['Schockwelle alle {0} s im Radius {1}',[nf(Math.max(1.4,5-.6*l)),Math.round((130+25*l)*(EV.nova?1.5:1))]],
+ homing:l=>['Projektile lenken auf Gegner ein',[]],rear:l=>['Schüsse nach hinten: {0}',[l]],
+ chain:l=>['Getötete explodieren mit {0} % ihrer HP',[Math.round(BAL.chainD*100*l*(SY.kask?1.5:1))]],
+ glass:l=>['+{0} % Schaden, −{1} % max. HP',[60*l,Math.round((1-Math.pow(.75,l))*100)]],twin:l=>['+{0} % Feuerrate',[50*l]]
+};
+const fmtT=(t,v)=>tr(t).replace(/\{(\d)\}/g,(_,i)=>v[i]);
+let infoSel=null;
+function infoHTML(){
+ if(infoSel&&infoSel[0]==='k'&&ups[infoSel[1]]){const c=CBY[infoSel[1]],l=ups[c.id],n=NOW[c.id](l),e=c.ev&&EV[c.id];
+  return '<b>'+tr(c.n)+' · '+tr('STUFE')+' '+l+(l>=c.max?' (MAX)':'')+'</b>'+fmtT(n[0],n[1])+(e?'<br><i>EVOLUTION · '+tr(c.ev.n)+':</i> '+tr(c.ev.d):c.ev?'<br><span style="opacity:.6">'+tr('Evolution ab Stufe')+' '+c.ev.at+': '+tr(c.ev.n)+'</span>':'')}
+ if(infoSel&&infoSel[0]==='s'){const x=SYN.find(x=>x.id===infoSel[1]);if(x&&SY[x.id])return '<b>'+tr('SYNERGIE')+' · '+tr(x.n)+'</b>'+tr(x.d)+'<br><span style="opacity:.6">'+tr(CBY[x.a].n)+' + '+tr(CBY[x.b].n)+'</span>'}
+ return '<div class="hint">'+tr('Tippe einen Effekt an, um zu sehen, was er gerade bewirkt.')+'</div>';
+}
+function renderPause(){$('pb').innerHTML=buildHTML(true);$('pinfo').innerHTML=infoHTML()}
+$('pb').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;const v=b.dataset.i.split(':');infoSel=infoSel&&infoSel[0]===v[0]&&infoSel[1]===v[1]?null:v;renderPause()});
+function buildHTML(click){
+ const tag=click?'button':'span',on=(a,b)=>click&&infoSel&&infoSel[0]===a&&infoSel[1]===b?' on':'';
+ let h=Object.keys(ups).map(k=>{const e=CBY[k].ev&&EV[k];return '<'+tag+' data-i="k:'+k+'" class="'+(e?'e':'')+on('k',k)+'"><b>'+tr(e?CBY[k].ev.n:CBY[k].n)+' '+ups[k]+'</b></'+tag+'>'}).join('');
+ h+=SYN.filter(x=>SY[x.id]).map(x=>'<'+tag+' data-i="s:'+x.id+'" class="s'+on('s',x.id)+'"><b>'+tr(x.n)+'</b></'+tag+'>').join('');
  return h||'<span>'+tr('keine Karten')+'</span>';
 }
 function renderBar(){document.querySelectorAll('.slot').forEach((b,i)=>{const k=S.inv[i];b.classList.toggle('full',!!k);b.textContent=k?ITEMS[k].ic:'';b.style.setProperty('--c',k?ITEMS[k].c:'#555')})}
@@ -1062,7 +1101,7 @@ $('start').onclick=()=>begin(saved);
 $('fresh').onclick=()=>{saved=null;begin(null)};
 $('again').onclick=()=>begin(null);
 $('reroll').onclick=()=>{if(S.rr>0){S.rr--;offer();snd('reroll')}};
-function setPause(p){if(S.st!=='play'&&S.st!=='clear')return;paused=p;sound.sync();if(p){$('pb').innerHTML=buildHTML();show('pause')}else show(null)}
+function setPause(p){if(S.st!=='play'&&S.st!=='clear')return;paused=p;sound.sync();if(p){infoSel=null;renderPause();show('pause')}else show(null)}
 $('od').onclick=overdrive;document.querySelectorAll('.slot').forEach((b,i)=>b.onclick=()=>useItem(i));
 document.querySelectorAll('.lang').forEach(b=>b.onclick=()=>{lang=lang==='de'?'en':'de';try{localStorage.setItem('nb-lang',lang)}catch(e){}applyLang()});
 $('bp').onclick=()=>setPause(!paused);$('resume').onclick=()=>setPause(false);
