@@ -15,6 +15,14 @@ Endloses Wave-Defense-Spiel im 80er-Synthwave-Look. Der Kern kämpft von allein,
 - Dauerhafte Verbesserungen (Schaden, Tempo, Leben) gegen Chips aus beendeten Läufen
 - Deutsch und Englisch
 
+## Sound
+
+Der Synthwave-Soundtrack und alle Effekte entstehen im Browser mit Web Audio. Die Musik wechselt zwischen Kampf und Kartenwahl. Bosswellen, Turbo und Eis verändern Rhythmus oder Klangfarbe. Treffer und Explosionen sind im Stereobild dort zu hören, wo sie passieren.
+
+- **♪** oder **M** schaltet den gesamten Ton ein und aus.
+- In der **Pause** (II, P oder Esc) lassen sich Musik und Effekte getrennt regeln.
+- Die Toneinstellungen bleiben lokal im Browser gespeichert. Beim Wechsel in einen anderen Tab verstummt das Spiel.
+
 ## Speicherstand
 
 Rekord, Chips und Verbesserungen liegen im `localStorage` des Browsers. Läuft die Seite als Claude-Artifact, werden sie zusätzlich in dessen privater Nutzer-Datenbank gesichert.
