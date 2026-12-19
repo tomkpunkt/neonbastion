@@ -43,6 +43,14 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 <div id="banner"><h2 class="neon" id="bh"></h2><p id="bpx"></p></div>
 <div id="fx"></div>
 <style>
+/* Warnung bei wenig Leben: rote Vignette, wird stärker und pulsiert schneller, je weniger Leben übrig ist */
+#low{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity .35s;background:radial-gradient(ellipse at center,transparent 38%,rgba(255,20,50,.5) 100%);box-shadow:inset 0 0 70px 14px rgba(255,20,50,.55)}
+body.low #low{opacity:calc(.45 + .55*var(--low,0));animation:lowp var(--lowt,1.1s) ease-in-out infinite alternate}
+@keyframes lowp{from{filter:brightness(.6)}to{filter:brightness(1.25)}}
+body.low #hpw{border-color:#ff3355;box-shadow:0 0 12px #ff3355}
+</style>
+<div id="low"></div>
+<style>
 #bar{position:fixed;left:0;right:0;bottom:0;z-index:3;display:flex;justify-content:space-between;align-items:flex-end;padding:10px 12px 14px;pointer-events:none}
 #slots{display:flex;gap:8px}
 .slot{pointer-events:auto;width:48px;height:48px;border:1px solid rgba(180,107,255,.45);font-size:11px;font-weight:700;color:var(--c,#555);opacity:.5}
@@ -981,6 +989,9 @@ function draw(){
 function hud(){
  $('hpb').style.width=clamp(core.hp/P.maxhp*100,0,100)+'%';$('hpt').textContent=Math.max(0,Math.ceil(core.hp))+' / '+P.maxhp;
  $('sc').textContent=S.score;
+ const lf=core.hp/P.maxhp,lo=(S.st==='play'||S.st==='clear'||S.st==='cards')&&lf>0&&lf<.3;
+ if(lo!==hud.lo){hud.lo=lo;document.body.classList.toggle('low',lo)}
+ if(lo){const k=Math.round((1-lf/.3)*10);if(k!==hud.lk){hud.lk=k;document.body.style.setProperty('--low',k/10);document.body.style.setProperty('--lowt',(1.1-.06*k)+'s')}}
  $('left').textContent=S.st==='play'?tr('GEGNER')+' '+(en.length+S.queue.length):'';
  $('odf').style.width=(S.od>0?S.od/5*100:S.odc)+'%';$('od').classList.toggle('rdy',S.odc>=100&&S.od<=0);
 }
