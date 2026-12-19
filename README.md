@@ -10,6 +10,8 @@ Endloses Wave-Defense-Spiel im 80er-Synthwave-Look. Der Kern kämpft von allein,
 
 - 6 Gegnertypen, Elite-Gegner, Bosse alle 5 Wellen, zufällige Wellen-Modifikatoren
 - 25 stapelbare Karten, 9 Synergien, 8 Evolutionen
+- Höchstens 6 verschiedene Skills pro Lauf; danach werden nur noch diese angeboten. Im Pausenmenü lassen sich Skills ansehen und löschen
+- DPS-Anzeige im Spiel
 - Gegenstände (max. 3) und Turbo zum Selbstzünden
 - Karten-Timer: nach 20 Sekunden wird eine zufällige Karte genommen
 - Dauerhafte Verbesserungen (Schaden, Tempo, Leben) gegen Chips aus beendeten Läufen
