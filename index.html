@@ -125,7 +125,6 @@ body.menu #hud,body.menu #bar,body.menu #left{visibility:hidden}
 .build{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;max-width:520px;font-size:10px}
 .build span,.build button{border:1px solid var(--vi);padding:3px 6px;color:var(--vi)}
 .build button{padding:7px 9px;font-size:11px;font-weight:700}.build button.on{background:currentColor}.build button.on b{color:#000}.build button b{font-weight:700}
-#pause{justify-content:flex-start;overflow-y:auto;padding-top:40px}
 .skills{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;width:100%;max-width:420px;margin:0 auto 8px}
 .sk{--c:#555;min-height:64px;border:1px solid var(--c);color:var(--c);padding:6px 3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10px}
 .sk i{font-style:normal;font-weight:900;font-size:13px;text-shadow:0 0 8px var(--c)}.sk b{font-weight:700;color:#fff;font-size:10px;line-height:1.2}.sk em{font-style:normal;font-size:9px;letter-spacing:.1em;opacity:.85}
@@ -1052,7 +1051,7 @@ function infoHTML(){
 let delArm=false;
 function skillsHTML(){
  const on=k=>infoSel&&infoSel[0]==='k'&&infoSel[1]===k?' on':'';let h='<div class="skills">';const ks=owned();
- for(const k of ks){
+ for(let i=0;i<MAXSK;i++){const k=ks[i];if(!k){h+='<div class="sk empty">'+tr('FREI')+'</div>';continue}
   const c=CBY[k],e=c.ev&&EV[k];h+='<button class="sk'+on(k)+'" data-i="k:'+k+'" style="--c:'+(e?'#fff23d':RAR[c.r].c)+'"><i>'+c.ic+'</i><b>'+tr(e?c.ev.n:c.n)+'</b><em>'+tr('STUFE')+' '+ups[k]+(c.max<50?' / '+c.max:'')+'</em></button>'}
  h+='</div>';
  const sy=SYN.filter(x=>SY[x.id]);
@@ -1079,8 +1078,9 @@ function extra(c){
  return '';
 }
 function show(id){['menu','cards','pause','over'].forEach(x=>$(x).classList.toggle('on',x===id));document.body.classList.toggle('menu',id==='menu')}
+const MAXSK=6; // höchstens so viele verschiedene Skills pro Lauf
 const owned=()=>Object.keys(ups).filter(k=>ups[k]>0);
-const cardPool=()=>CARDS.filter(c=>u(c.id)<c.max); // kein Limit: jede noch nicht ausgebaute Karte kann kommen
+const cardPool=()=>{const full=owned().length>=MAXSK;return CARDS.filter(c=>u(c.id)<c.max&&(!full||u(c.id)>0))};
 function pickOffer(){
  const pool=cardPool(),out=[],lk=u('luck');
  while(out.length<3&&pool.length){
@@ -1099,7 +1099,7 @@ function offer(){
   b.innerHTML='<div class="ic"><span>'+c.ic+'</span></div><div class="rar">'+tr(c.t||RAR[c.r].n)+'</div><div class="nm">'+tr(c.n)+'</div><div class="ds">'+tr(c.d)+'</div>'+extra(c)+'<div class="lv">'+tr('STUFE')+' '+u(c.id)+' → '+(u(c.id)+1)+'</div>';
   b.onclick=()=>take(c);b.dataset.i=i;$('deck').appendChild(b);
  });
- $('skc').textContent='SKILLS '+owned().length;
+ $('skc').textContent='SKILLS '+owned().length+' / '+MAXSK;
  $('reroll').textContent=tr('NEU MISCHEN')+' ('+S.rr+')';$('reroll').style.visibility=S.rr>0?'visible':'hidden';
 }
 function take(c){
