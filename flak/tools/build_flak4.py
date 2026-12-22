@@ -189,5 +189,61 @@ rep("  if(T.shoot&&dist<250){ // umkreisen und feuern","""  if(T.carrier){e.sc-=
   }else if(T.shoot&&dist<250){ // umkreisen und feuern""")
 rep("burst(t.x,t.y,'#fff23d',5,160);if(SY.plasma)","burst(t.x,t.y,'#8fe9ff',5,160);if(SY.plasma)")
 rep("const EN={","const EN={'Luftschiff':'Airship','Schwerer Bomber':'Heavy bomber','Kampfhubschrauber':'Gunship','Trägerluftschiff':'Carrier airship',")
+CSS5='\n/* Karten als Ausrüstungskarten: Symbolplatte, Farbband der Seltenheit, Sterne, hervorgehobene Werte, Aufdecken */\n.card{position:relative;overflow:hidden;animation:flip .5s cubic-bezier(.2,.8,.3,1) both}\n@keyframes flip{from{transform:perspective(700px) rotateY(86deg) scale(.92);opacity:0}55%{opacity:1}to{transform:none;opacity:1}}\n.card:nth-child(2){animation-delay:.12s}.card:nth-child(3){animation-delay:.24s}\n.card::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:linear-gradient(90deg,transparent,var(--c) 18%,var(--c) 82%,transparent)}\n.card .ic{transform:none;width:66px;height:66px;margin:12px 0 8px;border:1px solid var(--c);border-radius:6px;color:var(--c);background:radial-gradient(circle at 50% 40%,rgba(255,255,255,.1),rgba(0,0,0,.4));box-shadow:inset 0 0 0 1px rgba(0,0,0,.6),0 0 14px -6px var(--c)!important}\n.card .ic svg{width:42px;height:42px}\n.card .rar{font-weight:700}\n.card .nm{font-size:16px}\n.card .ds b{color:var(--ye);font-weight:700}\n.card .lv{opacity:1;display:flex;align-items:center;gap:8px;justify-content:center;color:#b9beb4}\n.card .lv .st{color:var(--ye);letter-spacing:.14em;font-size:13px}\n.card .lv .nw{color:#14161a;background:var(--ye);padding:1px 6px;border-radius:2px;font-weight:700;letter-spacing:.14em}\n.card .ex{opacity:.8}\n.card .ex.hot{background:rgba(226,162,58,.13);border:1px solid rgba(226,162,58,.5);border-radius:3px;padding:3px 7px}\n@media (max-width:560px){.card .ic{width:54px;height:54px;margin:8px 4px}.card .ic svg{width:34px;height:34px}.card .lv{justify-content:flex-start}}\n.sk i svg{width:22px;height:22px;display:block;margin:auto}\n.slot svg{width:28px;height:28px;color:var(--c);display:block;margin:auto}\n/* Anzeigen: Ton nur noch im Pausenmenü, Lebensbalken größer, Turbo mit Prozent */\n#hud [data-mute]{display:none!important}\n#hpw{height:24px}#hpt{line-height:23px;font-size:12px}\n#od span::after{content:none}\n#od span,#od em{position:relative;text-shadow:0 1px 2px rgba(0,0,0,.9)!important}#od{color:#efeadb!important}#od #odp{color:#fff!important}\n#od em{font-style:normal;margin-left:7px;font-family:\'Saira Semi Condensed\',sans-serif;font-weight:700;letter-spacing:.04em;color:var(--ye)}\n'
+
+# ---- Karten, Symbole, Anzeigen (Auswertung Punkt 2 und 5)
+i=s.index("/* Nacht-Oberfläche");j=s.index("</style>",i);s=s[:j]+CSS5+s[j:]
+rep("const CBY=Object.fromEntries(CARDS.map(c=>[c.id,c]));","""const CBY=Object.fromEntries(CARDS.map(c=>[c.id,c]));
+// Symbole statt Kürzel: je Karte und Gegenstand eine kleine Strichzeichnung
+const ICO={
+ dmg:'<path d="M12 3c3 3 4 6 4 10v7H8v-7c0-4 1-7 4-10zM8 16h8"/>',
+ rate:'<path d="M5 20v-8c0-2 .7-4 2-5 1.3 1 2 3 2 5v8zM10 20V9c0-2 .7-4 2-5 1.3 1 2 3 2 5v11zM15 20v-8c0-2 .7-4 2-5 1.3 1 2 3 2 5v8z"/>',
+ pspd:'<path d="M3 8h7M2 12h9M3 16h7M13 6l8 6-8 6z"/>',
+ hp:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM12 8v8M8 12h8"/>',
+ regen:'<path d="M14.5 4.5a5 5 0 0 0-4.3 6.7L4 17.5 6.5 20l6.3-6.2A5 5 0 0 0 19.5 9.5l-3 3-2.5-.5-.5-2.5 3-3a5 5 0 0 0-2-2z"/>',
+ crit:'<circle cx="12" cy="12" r="6"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/>',
+ multi:'<path d="M12 21L4 5M12 21V3M12 21l8-16M2.5 7.5L4 5l2.6 1.3M10 5l2-2 2 2M17.4 6.3L20 5l1.5 2.5"/>',
+ pierce:'<path d="M2 12h19M17 8l4 4-4 4M8 5v14M12.5 5v14"/>',
+ bounce:'<path d="M3 7l6 10 6-10 5 8M16.5 15.5H20V12"/>',
+ critd:'<path d="M12 2l2.6 7.4H22l-6 4.6 2.4 7.5L12 17l-6.4 4.5L8 14 2 9.4h7.4z"/>',
+ burn:'<path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 1-2 1-5 1-9z"/>',
+ cryo:'<path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9.5 3.5L12 6l2.5-2.5M9.5 20.5L12 18l2.5 2.5"/>',
+ vamp:'<path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.6A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11zM12 10v5M9.5 12.5h5"/>',
+ shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM12 3v18"/>',
+ luck:'<rect x="4.5" y="4.5" width="15" height="15" rx="2.5"/><path d="M8.5 8.5h.01M15.5 15.5h.01M12 12h.01M15.5 8.5h.01M8.5 15.5h.01" stroke-width="2.6"/>',
+ shock:'<path d="M13 2L5 13h6l-1 9 9-12h-6z"/>',
+ acid:'<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11zM9.5 14a2.5 2.5 0 0 0 2.5 2.5"/>',
+ boom:'<path d="M12 2l2 6 5-4-2 6 6 1-5 3 4 5-6-1-1 6-3-5-4 4v-6l-6-1 5-4-4-5 6 1z"/>',
+ orb:'<path d="M12 2l1.5 7L22 13v2l-8.5-2-.5 6 3 2v1H8v-1l3-2-.5-6L2 15v-2l8.5-4z"/>',
+ nova:'<circle cx="12" cy="12" r="2.5"/><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="10"/>',
+ homing:'<path d="M3 20c0-9 5-14 14-14M13.5 2.5L18 6l-3.5 4"/><circle cx="19" cy="17" r="3"/>',
+ rear:'<path d="M12 2v20M7 7l5-5 5 5M7 17l5 5 5-5"/>',
+ chain:'<path d="M9.5 12a3 3 0 0 1 3-3H16a3 3 0 0 1 0 6h-1M14.5 12a3 3 0 0 1-3 3H8a3 3 0 0 1 0-6h1"/>',
+ glass:'<path d="M12 2l8 8-8 12-8-12zM4 10h16M12 2l-2 8 2 12M12 2l2 8"/>',
+ twin:'<path d="M7 3v12M17 3v12M4 15h16v6H4zM5.5 3h3M15.5 3h3"/>',
+ i_heal:'<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',
+ i_bomb:'<circle cx="11" cy="14" r="7"/><path d="M11 7V4.5h4M15 4.5l2.5-2M17 5l3 .5M16.5 3V1"/>',
+ i_boost:'<path d="M5 12l7-7 7 7M5 19l7-7 7 7"/>',
+ i_ice:'<path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9.5 3.5L12 6l2.5-2.5M9.5 20.5L12 18l2.5 2.5"/>'
+};
+const ico=id=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICO[id]||'')+'</svg>';
+const hi=s=>s.replace(/([+−–-]?\\d+(?:[.,]\\d+)?(?:\\s?%|×)?)/g,'<b>$1</b>');           // Zahlenwerte hervorheben
+const lvStars=n=>'★'.repeat(Math.min(n,5))+'☆'.repeat(5-Math.min(n,5));
+// Flieger im Scheinwerferlicht: wie viele Kegel treffen sie gerade
+function lit(e){let n=0;for(const s of SL)if((e.x-s.tx)**2+(e.y-s.ty)**2<(s.sr||70)**2)n++;return n}""")
+rep("""b.innerHTML='<div class="ic"><span>'+c.ic+'</span></div><div class="rar">'+tr(c.t||RAR[c.r].n)+'</div><div class="nm">'+tr(c.n)+'</div><div class="ds">'+tr(c.d)+'</div>'+extra(c)+'<div class="lv">'+tr('STUFE')+' '+u(c.id)+' → '+(u(c.id)+1)+'</div>';""",
+"""b.innerHTML='<div class="ic">'+ico(c.id)+'</div><div class="rar">'+tr(c.t||RAR[c.r].n)+'</div><div class="nm">'+tr(c.n)+'</div><div class="ds">'+hi(tr(c.d))+'</div>'+extra(c)+'<div class="lv"><span class="st">'+lvStars(u(c.id)+1)+'</span>'+(u(c.id)?tr('STUFE')+' '+u(c.id)+' → '+(u(c.id)+1):'<span class="nw">'+tr('NEU')+'</span>')+'</div>';""")
+rep("""<i>'+c.ic+'</i><b>'+tr(e?c.ev.n:c.n)""","""<i>'+ico(k)+'</i><b>'+tr(e?c.ev.n:c.n)""")
+rep("b.textContent=k?ITEMS[k].ic:'';","b.innerHTML=k?ico('i_'+k):'';")
+rep("""<span data-t>TURBO</span></button>""","""<span data-t>TURBO</span><em id="odp"></em></button>""")
+rep("$('od').classList.toggle('rdy',S.odc>=100&&S.od<=0);","$('od').classList.toggle('rdy',S.odc>=100&&S.od<=0);$('odp').textContent=S.od>0?'':S.odc>=100?'»':Math.floor(S.odc)+' %';")
+# ---- Scheinwerfer als Mechanik: ein Kegel +25 % Schaden, zwei Kegel zusätzlich +35 % Krit-Chance
+rep(" if(e.dead)return;if(e.vulnT>0)d*=1+e.vuln;"," if(e.dead)return;if(lit(e))d*=1.25;if(e.vulnT>0)d*=1+e.vuln;")
+rep(" let d=p.d;const crit=R()<P.crit;"," let d=p.d;const crit=R()<P.crit+(lit(e)>1?.35:0);")
+rep("Gegenstände und Turbo zündest du selbst.","Gegenstände und Turbo zündest du selbst.<br>Im Scheinwerferlicht nehmen Flieger mehr Schaden.",2)
+rep("You trigger items and Overdrive yourself.","You trigger items and Overdrive yourself.<br>Aircraft caught in a searchlight take more damage.")
+rep("const EN={","const EN={'NEU':'NEW',")
+# ---- Leuchtspur je Schadensart klar unterscheidbar
+rep("if(u('cryo'))a.push('#8fe9ff');if(u('shock'))a.push('#fff23d');if(u('acid'))a.push('#3dff9a');","if(u('cryo'))a.push('#e6f4ff');if(u('shock'))a.push('#35c8ff');if(u('acid'))a.push('#6dff6a');")
 open('/home/claude/flak/index.html','w').write(s)
 print(len(s))

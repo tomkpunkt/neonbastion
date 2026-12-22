@@ -25,6 +25,11 @@ for i,n in enumerate([0,8,16]):items.append((f'puff{i}',png(f'{SMK}/White puff/w
 for i,n in enumerate([0,7,14]):items.append((f'black{i}',png(f'{SMK}/Black smoke/blackSmoke{n:02d}.png',256)))
 for i in range(9):items.append((f'exp{i}',png(f'{SMK}/Explosion/explosion{i:02d}.png',256)))
 items.append(('flash0',png(f'{SMK}/Flash/flash00.png',256)))
+# ---- Ausbau der Stellung: Munitionskisten, Radar, Zusatzgeschütz, Turm; Sandsack selbst gezeichnet (im Paket gibt es keinen)
+for k,n,D in [('crate','ammo_double',22),('crate2','ammo_wide_double',27),('radar','turret_wide',44),('aa','turret',38),('tower','building_outpost',58)]:items.append((k,svg(n,D)))
+_sb=Image.new('RGBA',(54,54),(0,0,0,0));_d=ImageDraw.Draw(_sb)
+_d.rounded_rectangle((3,14,50,40),radius=11,fill=(206,192,160,255),outline=(42,42,42,255),width=3);_d.line((14,17,12,37),fill=(160,148,122,255),width=2);_d.line((40,17,42,37),fill=(160,148,122,255),width=2)
+items.append(('sandbag',_sb))
 # ---- Luftschiff-Gerippe: gleiche Zeichnung ohne Hülle, nur Umriss und Spanten, kräftiger gezeichnet
 def skeleton(name,D):
     # Umriss und Flossen aus der Zeichnung, dazu ein kräftiges Gerippe: Ringspanten quer, Längsträger entlang des Rumpfs

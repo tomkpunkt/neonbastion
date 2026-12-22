@@ -96,7 +96,7 @@ body.menu #hud,body.menu #bar,body.menu #left{visibility:hidden}
 .lang,.mbtn{font-size:11px;letter-spacing:.2em;color:var(--vi);border:1px solid var(--vi);padding:7px 12px}
 .mbtn{color:var(--ye);border-color:var(--ye)}
 </style>
-<div id="bar"><div id="slots"><button class="slot"></button><button class="slot"></button><button class="slot"></button></div><button id="od"><i id="odf"></i><span data-t>TURBO</span></button></div>
+<div id="bar"><div id="slots"><button class="slot"></button><button class="slot"></button><button class="slot"></button></div><button id="od"><i id="odf"></i><span data-t>TURBO</span><em id="odp"></em></button></div>
 
 <style>
 #menu h1{margin:0;font-size:clamp(34px,11vw,84px);font-weight:900;letter-spacing:.08em;line-height:1;background:linear-gradient(#fff23d 20%,#ff7a1a 50%,#ff2bd6 85%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px #ff2bd6)}
@@ -107,7 +107,7 @@ body.menu #hud,body.menu #bar,body.menu #left{visibility:hidden}
 <div id="menu" class="ov on">
   <h1>FLAK</h1>
   <div id="rank"></div>
-  <p data-t>Dein Geschütz wehrt die Flieger von allein ab.<br>Nach jeder Welle wählst du eine Karte.<br>Gegenstände und Turbo zündest du selbst.</p>
+  <p data-t>Dein Geschütz wehrt die Flieger von allein ab.<br>Nach jeder Welle wählst du eine Karte.<br>Gegenstände und Turbo zündest du selbst.<br>Im Scheinwerferlicht nehmen Flieger mehr Schaden.</p>
   <button class="btn" id="start">START</button>
   <button class="btn mg" id="fresh" style="display:none;padding:9px 18px;font-size:12px" data-t>NEUER LAUF</button>
   <div class="meta"></div>
@@ -221,6 +221,31 @@ html,body{background:#090c0e;color:#e6e8e2}
 [data-mute] svg{width:18px;height:18px;display:block}
 [data-mute][aria-pressed=true]{opacity:1;color:#6f756f!important}
 .corner.c2{right:98px}
+
+/* Karten als Ausrüstungskarten: Symbolplatte, Farbband der Seltenheit, Sterne, hervorgehobene Werte, Aufdecken */
+.card{position:relative;overflow:hidden;animation:flip .5s cubic-bezier(.2,.8,.3,1) both}
+@keyframes flip{from{transform:perspective(700px) rotateY(86deg) scale(.92);opacity:0}55%{opacity:1}to{transform:none;opacity:1}}
+.card:nth-child(2){animation-delay:.12s}.card:nth-child(3){animation-delay:.24s}
+.card::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:linear-gradient(90deg,transparent,var(--c) 18%,var(--c) 82%,transparent)}
+.card .ic{transform:none;width:66px;height:66px;margin:12px 0 8px;border:1px solid var(--c);border-radius:6px;color:var(--c);background:radial-gradient(circle at 50% 40%,rgba(255,255,255,.1),rgba(0,0,0,.4));box-shadow:inset 0 0 0 1px rgba(0,0,0,.6),0 0 14px -6px var(--c)!important}
+.card .ic svg{width:42px;height:42px}
+.card .rar{font-weight:700}
+.card .nm{font-size:16px}
+.card .ds b{color:var(--ye);font-weight:700}
+.card .lv{opacity:1;display:flex;align-items:center;gap:8px;justify-content:center;color:#b9beb4}
+.card .lv .st{color:var(--ye);letter-spacing:.14em;font-size:13px}
+.card .lv .nw{color:#14161a;background:var(--ye);padding:1px 6px;border-radius:2px;font-weight:700;letter-spacing:.14em}
+.card .ex{opacity:.8}
+.card .ex.hot{background:rgba(226,162,58,.13);border:1px solid rgba(226,162,58,.5);border-radius:3px;padding:3px 7px}
+@media (max-width:560px){.card .ic{width:54px;height:54px;margin:8px 4px}.card .ic svg{width:34px;height:34px}.card .lv{justify-content:flex-start}}
+.sk i svg{width:22px;height:22px;display:block;margin:auto}
+.slot svg{width:28px;height:28px;color:var(--c);display:block;margin:auto}
+/* Anzeigen: Ton nur noch im Pausenmenü, Lebensbalken größer, Turbo mit Prozent */
+#hud [data-mute]{display:none!important}
+#hpw{height:24px}#hpt{line-height:23px;font-size:12px}
+#od span::after{content:none}
+#od span,#od em{position:relative;text-shadow:0 1px 2px rgba(0,0,0,.9)!important}#od{color:#efeadb!important}#od #odp{color:#fff!important}
+#od em{font-style:normal;margin-left:7px;font-family:'Saira Semi Condensed',sans-serif;font-weight:700;letter-spacing:.04em;color:var(--ye)}
 </style>
 <script>
 'use strict';
@@ -228,8 +253,8 @@ const $=i=>document.getElementById(i), TAU=Math.PI*2, R=Math.random, cv=$('c');
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 
 /* ---------- Sprache: Deutsch ist Quelltext, EN übersetzt per Tabelle ---------- */
-const EN={'Luftschiff':'Airship','Schwerer Bomber':'Heavy bomber','Kampfhubschrauber':'Gunship','Trägerluftschiff':'Carrier airship','Dieses Gerät unterstützt kein WebGL2.':'This device does not support WebGL2.','RANG':'RANK','Rekrut':'Recruit','Gefreiter':'Private','Obergefreiter':'Corporal','Unteroffizier':'Sergeant','Feldwebel':'Staff Sergeant','Oberfeldwebel':'Master Sergeant','Leutnant':'Lieutenant','Oberleutnant':'First Lieutenant','Hauptmann':'Captain','Major':'Major','Oberst':'Colonel','General':'General','ERFOLGE':'ACHIEVEMENTS','ERFOLG':'ACHIEVEMENT','ZURÜCK':'BACK','WELLEN':'WAVES','SCHADEN PRO SEKUNDE':'DAMAGE PER SECOND','SKILL-MEISTER':'SKILL MASTERY','Welle {0} erreichen':'Reach wave {0}','{0} DPS erreichen':'Reach {0} DPS','{0} auf Stufe 8 bringen':'Get {0} to level 8','{0} erscheint 50 % häufiger':'{0} appears 50% more often','+10 Leben zum Start':'+10 health at the start','+1 Neu mischen pro Lauf':'+1 reroll per run','Turbo startet halb geladen':'Overdrive starts half charged','+5 % Reparatur zwischen den Wellen':'+5% repair between waves','Start mit einem zufälligen Gegenstand':'Start with a random item','+5 Sekunden Zeit für die Kartenwahl':'+5 seconds for choosing a card','+15 % Chips':'+15% chips','+3 % Schaden':'+3% damage','+5 % Schaden':'+5% damage','+3 % Feuerrate':'+3% fire rate','+3 % Krit-Chance':'+3% crit chance','+10 % Projektilgeschwindigkeit':'+10% projectile speed','+25 % Krit-Schaden':'+25% crit damage','+{0} % Schaden':'+{0}% damage','+{0} % Feuerrate':'+{0}% fire rate','+{0} % Projektilgeschwindigkeit':'+{0}% projectile speed','+{0} max. HP':'+{0} max HP','+{0} HP pro Sekunde':'+{0} HP per second','{0} % Krit-Chance, Krits durchschlagen 2 Gegner':'{0}% crit chance, crits pierce 2 enemies','{0} Projektile pro Salve, je {1} % Schaden':'{0} projectiles per salvo, {1}% damage each','Projektile durchschlagen {0} Gegner':'Projectiles pierce {0} enemies','Projektile springen {0}× zum nächsten Gegner':'Projectiles bounce {0}× to the next enemy','Krits machen {0}-fachen Schaden':'Crits deal {0}× damage','Brand: {0} Schaden pro Sekunde für {1} s, springt beim Tod über':'Burn: {0} damage per second for {1} s, spreads on death','Verlangsamt um {0} % im Umkreis, Verlangsamte erleiden +{1} % Schaden':'Slows by {0}% in an area, slowed enemies take +{1}% damage','+{0} HP pro Abschuss':'+{0} HP per kill','Schild blockt einen Treffer und lädt in {0} s nach':'Shield blocks one hit and recharges in {0} s','{0} % Chance auf Kettenblitz zu {1} Gegnern':'{0}% chance of chain lightning to {1} enemies','Getroffene erleiden +{0} % Schaden':'Hit enemies take +{0}% damage','Treffer explodieren mit {0} % Schaden im Radius {1}':'Hits explode for {0}% damage in radius {1}','{0} Klingen kreisen um den Kern':'{0} blades orbit the core','Schockwelle alle {0} s im Radius {1}':'Shockwave every {0} s in radius {1}','Schüsse nach hinten: {0}':'Shots backwards: {0}','Getötete explodieren mit {0} % ihrer HP':'Killed enemies explode for {0}% of their HP','+{0} % Schaden, −{1} % max. HP':'+{0}% damage, −{1}% max HP','Tippe einen Skill an, um zu sehen, was er gerade bewirkt.':'Tap a skill to see what it currently does.','FREI':'EMPTY','SKILL LÖSCHEN':'DELETE SKILL','WIRKLICH LÖSCHEN?':'REALLY DELETE?','+1 Begleitjäger, sie kreisen weit nach außen':'+1 wingman, they circle far outward','{0} Begleitjäger kreisen bis Radius {1}':'{0} wingmen circle up to radius {1}','MUSIK':'MUSIC','EFFEKTE':'EFFECTS','TON AN/AUS':'SOUND ON/OFF','TON STUMMSCHALTEN':'MUTE SOUND',
-'Dein Geschütz wehrt die Flieger von allein ab.<br>Nach jeder Welle wählst du eine Karte.<br>Gegenstände und Turbo zündest du selbst.':'Your gun fends off the aircraft on its own.<br>After each wave you pick a card.<br>You trigger items and Overdrive yourself.',
+const EN={'NEU':'NEW','Luftschiff':'Airship','Schwerer Bomber':'Heavy bomber','Kampfhubschrauber':'Gunship','Trägerluftschiff':'Carrier airship','Dieses Gerät unterstützt kein WebGL2.':'This device does not support WebGL2.','RANG':'RANK','Rekrut':'Recruit','Gefreiter':'Private','Obergefreiter':'Corporal','Unteroffizier':'Sergeant','Feldwebel':'Staff Sergeant','Oberfeldwebel':'Master Sergeant','Leutnant':'Lieutenant','Oberleutnant':'First Lieutenant','Hauptmann':'Captain','Major':'Major','Oberst':'Colonel','General':'General','ERFOLGE':'ACHIEVEMENTS','ERFOLG':'ACHIEVEMENT','ZURÜCK':'BACK','WELLEN':'WAVES','SCHADEN PRO SEKUNDE':'DAMAGE PER SECOND','SKILL-MEISTER':'SKILL MASTERY','Welle {0} erreichen':'Reach wave {0}','{0} DPS erreichen':'Reach {0} DPS','{0} auf Stufe 8 bringen':'Get {0} to level 8','{0} erscheint 50 % häufiger':'{0} appears 50% more often','+10 Leben zum Start':'+10 health at the start','+1 Neu mischen pro Lauf':'+1 reroll per run','Turbo startet halb geladen':'Overdrive starts half charged','+5 % Reparatur zwischen den Wellen':'+5% repair between waves','Start mit einem zufälligen Gegenstand':'Start with a random item','+5 Sekunden Zeit für die Kartenwahl':'+5 seconds for choosing a card','+15 % Chips':'+15% chips','+3 % Schaden':'+3% damage','+5 % Schaden':'+5% damage','+3 % Feuerrate':'+3% fire rate','+3 % Krit-Chance':'+3% crit chance','+10 % Projektilgeschwindigkeit':'+10% projectile speed','+25 % Krit-Schaden':'+25% crit damage','+{0} % Schaden':'+{0}% damage','+{0} % Feuerrate':'+{0}% fire rate','+{0} % Projektilgeschwindigkeit':'+{0}% projectile speed','+{0} max. HP':'+{0} max HP','+{0} HP pro Sekunde':'+{0} HP per second','{0} % Krit-Chance, Krits durchschlagen 2 Gegner':'{0}% crit chance, crits pierce 2 enemies','{0} Projektile pro Salve, je {1} % Schaden':'{0} projectiles per salvo, {1}% damage each','Projektile durchschlagen {0} Gegner':'Projectiles pierce {0} enemies','Projektile springen {0}× zum nächsten Gegner':'Projectiles bounce {0}× to the next enemy','Krits machen {0}-fachen Schaden':'Crits deal {0}× damage','Brand: {0} Schaden pro Sekunde für {1} s, springt beim Tod über':'Burn: {0} damage per second for {1} s, spreads on death','Verlangsamt um {0} % im Umkreis, Verlangsamte erleiden +{1} % Schaden':'Slows by {0}% in an area, slowed enemies take +{1}% damage','+{0} HP pro Abschuss':'+{0} HP per kill','Schild blockt einen Treffer und lädt in {0} s nach':'Shield blocks one hit and recharges in {0} s','{0} % Chance auf Kettenblitz zu {1} Gegnern':'{0}% chance of chain lightning to {1} enemies','Getroffene erleiden +{0} % Schaden':'Hit enemies take +{0}% damage','Treffer explodieren mit {0} % Schaden im Radius {1}':'Hits explode for {0}% damage in radius {1}','{0} Klingen kreisen um den Kern':'{0} blades orbit the core','Schockwelle alle {0} s im Radius {1}':'Shockwave every {0} s in radius {1}','Schüsse nach hinten: {0}':'Shots backwards: {0}','Getötete explodieren mit {0} % ihrer HP':'Killed enemies explode for {0}% of their HP','+{0} % Schaden, −{1} % max. HP':'+{0}% damage, −{1}% max HP','Tippe einen Skill an, um zu sehen, was er gerade bewirkt.':'Tap a skill to see what it currently does.','FREI':'EMPTY','SKILL LÖSCHEN':'DELETE SKILL','WIRKLICH LÖSCHEN?':'REALLY DELETE?','+1 Begleitjäger, sie kreisen weit nach außen':'+1 wingman, they circle far outward','{0} Begleitjäger kreisen bis Radius {1}':'{0} wingmen circle up to radius {1}','MUSIK':'MUSIC','EFFEKTE':'EFFECTS','TON AN/AUS':'SOUND ON/OFF','TON STUMMSCHALTEN':'MUTE SOUND',
+'Dein Geschütz wehrt die Flieger von allein ab.<br>Nach jeder Welle wählst du eine Karte.<br>Gegenstände und Turbo zündest du selbst.<br>Im Scheinwerferlicht nehmen Flieger mehr Schaden.':'Your gun fends off the aircraft on its own.<br>After each wave you pick a card.<br>You trigger items and Overdrive yourself.<br>Aircraft caught in a searchlight take more damage.',
 'NEUER LAUF':'NEW RUN','KARTE WÄHLEN':'CHOOSE A CARD','TURBO':'OVERDRIVE','VERBESSERUNGEN':'UPGRADES','SCHADEN':'DAMAGE','TEMPO':'SPEED','LEBEN':'HEALTH','WEITER':'RESUME','STELLUNG GEFALLEN':'POSITION LOST','NOCHMAL':'AGAIN','WELLE':'WAVE','BOSSWELLE':'BOSS WAVE','GEGNER':'ENEMIES','NEU MISCHEN':'REROLL','STUFE':'LEVEL','keine Karten':'no cards','PUNKTE':'POINTS','REKORD':'RECORD','SYNERGIE':'SYNERGY','Evolution ab Stufe':'Evolves at level','Synergie mit':'Synergy with',
 'STANDARD':'COMMON','SELTEN':'RARE','EPISCH':'EPIC','LEGENDÄR':'LEGENDARY','SCHWARM':'SWARM','GEPANZERT':'ARMORED','BLITZANGRIFF':'BLITZ','ZANGE':'PINCER',
 'SCHADENSTYP · FEUER':'DAMAGE TYPE · FIRE','SCHADENSTYP · EIS':'DAMAGE TYPE · ICE','SCHADENSTYP · SCHOCK':'DAMAGE TYPE · SHOCK','SCHADENSTYP · SÄURE':'DAMAGE TYPE · ACID','SCHADENSTYP · EXPLOSIV':'DAMAGE TYPE · EXPLOSIVE',
@@ -321,6 +346,43 @@ const CARDS=[
 ];
 for(const c of CARDS)c.max=Infinity; // Skill-Stufen sind unbegrenzt
 const CBY=Object.fromEntries(CARDS.map(c=>[c.id,c]));
+// Symbole statt Kürzel: je Karte und Gegenstand eine kleine Strichzeichnung
+const ICO={
+ dmg:'<path d="M12 3c3 3 4 6 4 10v7H8v-7c0-4 1-7 4-10zM8 16h8"/>',
+ rate:'<path d="M5 20v-8c0-2 .7-4 2-5 1.3 1 2 3 2 5v8zM10 20V9c0-2 .7-4 2-5 1.3 1 2 3 2 5v11zM15 20v-8c0-2 .7-4 2-5 1.3 1 2 3 2 5v8z"/>',
+ pspd:'<path d="M3 8h7M2 12h9M3 16h7M13 6l8 6-8 6z"/>',
+ hp:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM12 8v8M8 12h8"/>',
+ regen:'<path d="M14.5 4.5a5 5 0 0 0-4.3 6.7L4 17.5 6.5 20l6.3-6.2A5 5 0 0 0 19.5 9.5l-3 3-2.5-.5-.5-2.5 3-3a5 5 0 0 0-2-2z"/>',
+ crit:'<circle cx="12" cy="12" r="6"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/>',
+ multi:'<path d="M12 21L4 5M12 21V3M12 21l8-16M2.5 7.5L4 5l2.6 1.3M10 5l2-2 2 2M17.4 6.3L20 5l1.5 2.5"/>',
+ pierce:'<path d="M2 12h19M17 8l4 4-4 4M8 5v14M12.5 5v14"/>',
+ bounce:'<path d="M3 7l6 10 6-10 5 8M16.5 15.5H20V12"/>',
+ critd:'<path d="M12 2l2.6 7.4H22l-6 4.6 2.4 7.5L12 17l-6.4 4.5L8 14 2 9.4h7.4z"/>',
+ burn:'<path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 1-2 1-5 1-9z"/>',
+ cryo:'<path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9.5 3.5L12 6l2.5-2.5M9.5 20.5L12 18l2.5 2.5"/>',
+ vamp:'<path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.6A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11zM12 10v5M9.5 12.5h5"/>',
+ shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM12 3v18"/>',
+ luck:'<rect x="4.5" y="4.5" width="15" height="15" rx="2.5"/><path d="M8.5 8.5h.01M15.5 15.5h.01M12 12h.01M15.5 8.5h.01M8.5 15.5h.01" stroke-width="2.6"/>',
+ shock:'<path d="M13 2L5 13h6l-1 9 9-12h-6z"/>',
+ acid:'<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11zM9.5 14a2.5 2.5 0 0 0 2.5 2.5"/>',
+ boom:'<path d="M12 2l2 6 5-4-2 6 6 1-5 3 4 5-6-1-1 6-3-5-4 4v-6l-6-1 5-4-4-5 6 1z"/>',
+ orb:'<path d="M12 2l1.5 7L22 13v2l-8.5-2-.5 6 3 2v1H8v-1l3-2-.5-6L2 15v-2l8.5-4z"/>',
+ nova:'<circle cx="12" cy="12" r="2.5"/><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="10"/>',
+ homing:'<path d="M3 20c0-9 5-14 14-14M13.5 2.5L18 6l-3.5 4"/><circle cx="19" cy="17" r="3"/>',
+ rear:'<path d="M12 2v20M7 7l5-5 5 5M7 17l5 5 5-5"/>',
+ chain:'<path d="M9.5 12a3 3 0 0 1 3-3H16a3 3 0 0 1 0 6h-1M14.5 12a3 3 0 0 1-3 3H8a3 3 0 0 1 0-6h1"/>',
+ glass:'<path d="M12 2l8 8-8 12-8-12zM4 10h16M12 2l-2 8 2 12M12 2l2 8"/>',
+ twin:'<path d="M7 3v12M17 3v12M4 15h16v6H4zM5.5 3h3M15.5 3h3"/>',
+ i_heal:'<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',
+ i_bomb:'<circle cx="11" cy="14" r="7"/><path d="M11 7V4.5h4M15 4.5l2.5-2M17 5l3 .5M16.5 3V1"/>',
+ i_boost:'<path d="M5 12l7-7 7 7M5 19l7-7 7 7"/>',
+ i_ice:'<path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9.5 3.5L12 6l2.5-2.5M9.5 20.5L12 18l2.5 2.5"/>'
+};
+const ico=id=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICO[id]||'')+'</svg>';
+const hi=s=>s.replace(/([+−–-]?\d+(?:[.,]\d+)?(?:\s?%|×)?)/g,'<b>$1</b>');           // Zahlenwerte hervorheben
+const lvStars=n=>'★'.repeat(Math.min(n,5))+'☆'.repeat(5-Math.min(n,5));
+// Flieger im Scheinwerferlicht: wie viele Kegel treffen sie gerade
+function lit(e){let n=0;for(const s of SL)if((e.x-s.tx)**2+(e.y-s.ty)**2<(s.sr||70)**2)n++;return n}
 
 /* ---------- Erfolge: jeder gibt dauerhaft einen kleinen, eigenen Bonus (gespeichert in M.ach) ---------- */
 const has=id=>!!M.ach[id],ACH=[];
@@ -912,7 +974,7 @@ function burst(x,y,c,n,v,dir,spr){if(pa.length>PMAX)n=Math.ceil(n/5);for(let i=0
 function shards(e){wreck(e)} // Abschuss: Flugzeug trudelt ab und schlägt ein (siehe Renderer)
 function stepPa(dt){for(const p of pa){p.l-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=1-2.5*dt;p.vy*=1-2.5*dt;if(p.sh)p.rot+=p.vr*dt}pa=pa.filter(p=>p.l>0)}
 function damage(e,d,crit){
- if(e.dead)return;if(e.vulnT>0)d*=1+e.vuln;if(e.slowT>0)d*=1+BAL.cryoV*u('cryo');S.dacc+=Math.min(d,e.hp);e.hp-=d;e.fl=.08;
+ if(e.dead)return;if(lit(e))d*=1.25;if(e.vulnT>0)d*=1+e.vuln;if(e.slowT>0)d*=1+BAL.cryoV*u('cryo');S.dacc+=Math.min(d,e.hp);e.hp-=d;e.fl=.08;
  if(crit&&txt.length<25)txt.push({x:e.x,y:e.y-e.T.r,s:Math.round(d),l:.6});
  if(e.hp<=0)kill(e);
 }
@@ -969,7 +1031,7 @@ function zap(from,d,n){
  if(seen.size>1)snd('zap',cur.x);else if(!from.dead){burst(from.x,from.y,'#fff23d',8,200);snd('zap',from.x);damage(from,d*BAL.zapSolo)} // kein weiteres Ziel: Entladung im Ziel
 }
 function onHit(e,p){
- let d=p.d;const crit=R()<P.crit;if(crit)d*=P.critM;
+ let d=p.d;const crit=R()<P.crit+(lit(e)>1?.35:0);if(crit)d*=P.critM;
  if(u('burn')){e.burnT=BAL.burnT;e.burn=Math.max(e.burn,P.dmg*BAL.burn*u('burn')*(EV.burn?1.5:1))}
  if(u('cryo')){const sl=Math.min(.7,.15+.13*u('cryo')),fr=Math.min(260,BAL.cryoR+10*u('cryo'))**2;for(const o of en)if(!o.dead&&(o===e||(o.x-e.x)**2+(o.y-e.y)**2<fr)){o.slowT=BAL.cryoT;o.slow=Math.max(o.slowT>0?o.slow:0,sl)}}
  const wasV=e.vulnT>0;
@@ -982,7 +1044,7 @@ function onHit(e,p){
  if(u('shock')&&R()<(BAL.zapCh+BAL.zapChL*u('shock'))*(SY.leit&&wasV?2:1))zap(e,d*BAL.zapD,1+u('shock')+(SY.leit?2:0));
  if(u('boom'))explode(p.x,p.y,boomRad(u('boom')),d*BAL.boomD);
 }
-function pcol(i){const a=['#ffffff'];if(u('burn'))a.push('#ff7a1a');if(u('cryo'))a.push('#8fe9ff');if(u('shock'))a.push('#fff23d');if(u('acid'))a.push('#3dff9a');return a.length>1?a[1+i%(a.length-1)]:'#ffe2a0'}
+function pcol(i){const a=['#ffffff'];if(u('burn'))a.push('#ff7a1a');if(u('cryo'))a.push('#e6f4ff');if(u('shock'))a.push('#35c8ff');if(u('acid'))a.push('#6dff6a');return a.length>1?a[1+i%(a.length-1)]:'#ffe2a0'}
 let shotN=0,SHM=1;
 function fire(){
  const n=1+u('multi')+(EV.multi?3:0),sp=EV.multi?.15:.13;S.salvo++;core.mz=.07;SHM=Math.pow(n,-BAL.ms);
@@ -1081,7 +1143,7 @@ function update(dt){
    3. Zusammensetzen: Farbe x (Mondlicht + Lichtpuffer, je nach Normale) + Selbstleuchten + Bloom, dann Tönung, Vignette, Korn.
    Quad-Arten (mode): 0 Sprite, 1 Feuer (leuchtet selbst), 2 Strich, 3 Ring, 4 Leuchtpunkt, 5 Rechteck (Anzeige),
    6 Scheinwerferkegel, 7 weiße Silhouette (Treffer), 8 Bodenkarte, 9 Schatten/Brandfleck, 10 Relief (nur Normalen, z. B. Krater). */
-const ATLAS={"s":{"airship":[3,3,374,374],"carrier":[380,3,374,374],"airship_sk":[757,3,374,374],"carrier_sk":[1134,3,374,374],"bomber":[1511,3,326,326],"gunship":[3,380,278,278],"puff0":[284,380,256,256],"puff1":[543,380,256,256],"puff2":[802,380,256,256],"black0":[1061,380,256,256],"black1":[1320,380,256,256],"black2":[1579,380,256,256],"exp0":[3,661,256,256],"exp1":[262,661,256,256],"exp2":[521,661,256,256],"exp3":[780,661,256,256],"exp4":[1039,661,256,256],"exp5":[1298,661,256,256],"exp6":[1557,661,256,256],"exp7":[3,920,256,256],"exp8":[262,920,256,256],"flash0":[521,920,256,256],"tank":[780,920,197,197],"bomber_p0":[980,920,127,186],"bomber_p1":[1110,920,130,186],"gunship_p1":[1243,920,45,180],"splitter":[1291,920,161,161],"base":[1455,920,158,158],"barrel":[1616,920,144,144],"heli":[1763,920,134,134],"select":[1900,920,134,134],"crater":[3,1179,128,128],"blades":[134,1179,127,127],"tank_p0":[264,1179,82,121],"carrier_p1":[349,1179,114,119],"drone":[466,1179,115,115],"muzzle":[584,1179,110,110],"tank_p1":[697,1179,75,109],"airship_p1":[775,1179,107,109],"weaver":[885,1179,108,108],"gunship_p2":[996,1179,78,108],"heli_p1":[1077,1179,15,106],"airship_p4":[1095,1179,118,105],"carrier_p4":[1216,1179,106,105],"carrier_p3":[1325,1179,100,101],"carrier_p5":[1428,1179,87,99],"carrier_p7":[1518,1179,106,99],"airship_p7":[1627,1179,115,98],"gunship_p4":[1745,1179,76,98],"splitter_p0":[1824,1179,64,95],"carrier_p8":[1891,1179,84,95],"splitter_p1":[1978,1179,67,94],"airship_p3":[3,1310,99,94],"airship_p5":[105,1310,87,94],"heli_p0":[195,1310,16,90],"bomber_p3":[214,1310,78,90],"carrier_p6":[295,1310,97,88],"airship_p6":[395,1310,54,87],"airship_p8":[452,1310,40,87],"airship_p2":[495,1310,40,84],"runner":[538,1310,82,82],"airship_p0":[623,1310,48,79],"carrier_p0":[674,1310,72,78],"carrier_p10":[749,1310,108,78],"p_heal":[860,1310,77,77],"p_ice":[940,1310,77,77],"p_boost":[1020,1310,77,77],"p_bomb":[1100,1310,77,77],"airship_p10":[1180,1310,106,76],"gunship_p0":[1289,1310,41,75],"wing":[1333,1310,74,74],"mini":[1410,1310,72,72],"lamp":[1485,1310,72,72],"gunship_p3":[1560,1310,78,72],"carrier_p2":[1641,1310,62,70],"rocket":[1706,1310,62,62],"weaver_p1":[1771,1310,42,59],"drone_p1":[1816,1310,45,57],"weaver_p0":[1864,1310,42,56],"tank_p4":[1909,1310,50,56],"bomber_p4":[1962,1310,78,55],"heli_p2":[3,1407,34,52],"tank_p2":[40,1407,51,48],"tank_p3":[94,1407,51,46],"heli_p4":[148,1407,34,46],"airship_p11":[185,1407,44,46],"airship_p9":[232,1407,50,45],"runner_p0":[285,1407,36,44],"splitter_p3":[324,1407,38,44],"bomber_p2":[365,1407,78,44],"carrier_p9":[446,1407,63,42],"mini_p1":[512,1407,21,38],"heli_p3":[536,1407,34,36],"mini_p0":[573,1407,20,36],"runner_p1":[596,1407,30,33],"splitter_p2":[629,1407,38,33],"weaver_p3":[670,1407,33,32],"drone_p0":[706,1407,44,31],"drone_p2":[753,1407,31,31],"drone_p4":[787,1407,31,26],"drone_p3":[821,1407,31,24],"runner_p2":[855,1407,23,24],"weaver_p2":[881,1407,33,23],"mini_p3":[917,1407,21,21],"runner_p3":[941,1407,23,20],"runner_p4":[967,1407,23,19],"weaver_p4":[993,1407,33,19],"splitter_p4":[1029,1407,38,18],"mini_p2":[1070,1407,21,16],"mini_p4":[1094,1407,21,13]},"p":{"drone":[{"k":"drone_p0","fw":0.3826,"fh":0.2696,"ox":-0.3087,"oy":-0.087},{"k":"drone_p1","fw":0.3913,"fh":0.4957,"ox":0.3043,"oy":0.0261},{"k":"drone_p2","fw":0.2696,"fh":0.2696,"ox":0.0,"oy":-0.1826},{"k":"drone_p3","fw":0.2696,"fh":0.2087,"ox":0.0,"oy":0.0217},{"k":"drone_p4","fw":0.2696,"fh":0.2261,"ox":0.0,"oy":0.213}],"runner":[{"k":"runner_p0","fw":0.439,"fh":0.5366,"ox":-0.2805,"oy":0.0488},{"k":"runner_p1","fw":0.3659,"fh":0.4024,"ox":0.3171,"oy":0.1159},{"k":"runner_p2","fw":0.2805,"fh":0.2927,"ox":0.0305,"oy":-0.1951},{"k":"runner_p3","fw":0.2805,"fh":0.2439,"ox":0.0305,"oy":0.0244},{"k":"runner_p4","fw":0.2805,"fh":0.2317,"ox":0.0305,"oy":0.2256}],"weaver":[{"k":"weaver_p0","fw":0.3889,"fh":0.5185,"ox":-0.3056,"oy":0.0741},{"k":"weaver_p1","fw":0.3889,"fh":0.5463,"ox":0.3056,"oy":0.0602},{"k":"weaver_p2","fw":0.3056,"fh":0.213,"ox":-0.0046,"oy":-0.2269},{"k":"weaver_p3","fw":0.3056,"fh":0.2963,"ox":-0.0046,"oy":0.0093},{"k":"weaver_p4","fw":0.3056,"fh":0.1759,"ox":-0.0046,"oy":0.1991}],"tank":[{"k":"tank_p0","fw":0.4162,"fh":0.6142,"ox":-0.2868,"oy":-0.0051},{"k":"tank_p1","fw":0.3807,"fh":0.5533,"ox":0.3046,"oy":0.0254},{"k":"tank_p2","fw":0.2589,"fh":0.2437,"ox":0.0203,"oy":-0.2208},{"k":"tank_p3","fw":0.2589,"fh":0.2335,"ox":0.0203,"oy":-0.0228},{"k":"tank_p4","fw":0.2538,"fh":0.2843,"ox":0.0178,"oy":0.2107}],"splitter":[{"k":"splitter_p0","fw":0.3975,"fh":0.5901,"ox":-0.295,"oy":-0.0062},{"k":"splitter_p1","fw":0.4161,"fh":0.5839,"ox":0.2857,"oy":-0.0031},{"k":"splitter_p2","fw":0.236,"fh":0.205,"ox":-0.0093,"oy":-0.1925},{"k":"splitter_p3","fw":0.236,"fh":0.2733,"ox":-0.0093,"oy":0.0217},{"k":"splitter_p4","fw":0.236,"fh":0.1118,"ox":-0.0093,"oy":0.2019}],"heli":[{"k":"heli_p0","fw":0.1194,"fh":0.6716,"ox":-0.1418,"oy":0.0597},{"k":"heli_p1","fw":0.1119,"fh":0.791,"ox":0.1455,"oy":0.0075},{"k":"heli_p2","fw":0.2537,"fh":0.3881,"ox":0.0,"oy":-0.2761},{"k":"heli_p3","fw":0.2537,"fh":0.2687,"ox":0.0,"oy":0.0149},{"k":"heli_p4","fw":0.2537,"fh":0.3433,"ox":0.0,"oy":0.306}],"mini":[{"k":"mini_p0","fw":0.2778,"fh":0.5,"ox":-0.25,"oy":0.0139},{"k":"mini_p1","fw":0.2917,"fh":0.5278,"ox":0.2431,"oy":0.0},{"k":"mini_p2","fw":0.2917,"fh":0.2222,"ox":-0.0069,"oy":-0.1806},{"k":"mini_p3","fw":0.2917,"fh":0.2917,"ox":-0.0069,"oy":0.0347},{"k":"mini_p4","fw":0.2917,"fh":0.1806,"ox":-0.0069,"oy":0.2153}],"airship":[{"k":"airship_p0","fw":0.1283,"fh":0.2112,"ox":-0.1791,"oy":-0.3035},{"k":"airship_p1","fw":0.2861,"fh":0.2914,"ox":0.0013,"oy":-0.3436},{"k":"airship_p2","fw":0.107,"fh":0.2246,"ox":0.1925,"oy":-0.2834},{"k":"airship_p3","fw":0.2647,"fh":0.2513,"ox":-0.2393,"oy":-0.0749},{"k":"airship_p4","fw":0.3155,"fh":0.2807,"ox":0.016,"oy":-0.0602},{"k":"airship_p5","fw":0.2326,"fh":0.2513,"ox":0.2553,"oy":-0.0749},{"k":"airship_p6","fw":0.1444,"fh":0.2326,"ox":-0.1791,"oy":0.1644},{"k":"airship_p7","fw":0.3075,"fh":0.262,"ox":0.012,"oy":0.1791},{"k":"airship_p8","fw":0.107,"fh":0.2326,"ox":0.1925,"oy":0.1644},{"k":"airship_p9","fw":0.1337,"fh":0.1203,"ox":-0.1925,"oy":0.3382},{"k":"airship_p10","fw":0.2834,"fh":0.2032,"ox":0.0,"oy":0.3797},{"k":"airship_p11","fw":0.1176,"fh":0.123,"ox":0.1979,"oy":0.3396}],"bomber":[{"k":"bomber_p0","fw":0.3896,"fh":0.5706,"ox":-0.296,"oy":0.0031},{"k":"bomber_p1","fw":0.3988,"fh":0.5706,"ox":0.2883,"oy":0.0031},{"k":"bomber_p2","fw":0.2393,"fh":0.135,"ox":-0.0092,"oy":-0.181},{"k":"bomber_p3","fw":0.2393,"fh":0.2761,"ox":-0.0092,"oy":-0.0061},{"k":"bomber_p4","fw":0.2393,"fh":0.1687,"ox":-0.0092,"oy":0.1948}],"gunship":[{"k":"gunship_p0","fw":0.1475,"fh":0.2698,"ox":-0.1996,"oy":-0.0989},{"k":"gunship_p1","fw":0.1619,"fh":0.6475,"ox":0.1924,"oy":0.0899},{"k":"gunship_p2","fw":0.2806,"fh":0.3885,"ox":0.0072,"oy":-0.2734},{"k":"gunship_p3","fw":0.2806,"fh":0.259,"ox":0.0072,"oy":0.0036},{"k":"gunship_p4","fw":0.2734,"fh":0.3525,"ox":0.0036,"oy":0.2914}],"carrier":[{"k":"carrier_p0","fw":0.1925,"fh":0.2086,"ox":-0.2086,"oy":-0.3021},{"k":"carrier_p1","fw":0.3048,"fh":0.3182,"ox":0.0107,"oy":-0.3302},{"k":"carrier_p2","fw":0.1658,"fh":0.1872,"ox":0.2219,"oy":-0.2914},{"k":"carrier_p3","fw":0.2674,"fh":0.2701,"ox":-0.238,"oy":-0.0655},{"k":"carrier_p4","fw":0.2834,"fh":0.2807,"ox":0.0,"oy":-0.0602},{"k":"carrier_p5","fw":0.2326,"fh":0.2647,"ox":0.2553,"oy":-0.0682},{"k":"carrier_p6","fw":0.2594,"fh":0.2353,"ox":-0.2366,"oy":0.1658},{"k":"carrier_p7","fw":0.2834,"fh":0.2647,"ox":0.0,"oy":0.1805},{"k":"carrier_p8","fw":0.2246,"fh":0.254,"ox":0.2513,"oy":0.1751},{"k":"carrier_p9","fw":0.1684,"fh":0.1123,"ox":-0.2152,"oy":0.3342},{"k":"carrier_p10","fw":0.2888,"fh":0.2086,"ox":0.0027,"oy":0.3824}]}},AS=ATLAS.s,PARTS=ATLAS.p,ASZ=2048,MAP=1344,CAMP=[[60, -405, 96], [585, 100, 100], [31, 376, 58], [-330, 523, 58], [-494, -277, 54], [480, -533, 70], [16, 504, 72], [522, 626, 52], [478, 496, 48]];
+const ATLAS={"s":{"airship":[3,3,374,374],"carrier":[380,3,374,374],"airship_sk":[757,3,374,374],"carrier_sk":[1134,3,374,374],"bomber":[1511,3,326,326],"gunship":[3,380,278,278],"puff0":[284,380,256,256],"puff1":[543,380,256,256],"puff2":[802,380,256,256],"black0":[1061,380,256,256],"black1":[1320,380,256,256],"black2":[1579,380,256,256],"exp0":[3,661,256,256],"exp1":[262,661,256,256],"exp2":[521,661,256,256],"exp3":[780,661,256,256],"exp4":[1039,661,256,256],"exp5":[1298,661,256,256],"exp6":[1557,661,256,256],"exp7":[3,920,256,256],"exp8":[262,920,256,256],"flash0":[521,920,256,256],"tank":[780,920,197,197],"bomber_p0":[980,920,127,186],"bomber_p1":[1110,920,130,186],"gunship_p1":[1243,920,45,180],"splitter":[1291,920,161,161],"base":[1455,920,158,158],"barrel":[1616,920,144,144],"tower":[1763,920,139,139],"heli":[1905,920,134,134],"select":[3,1179,134,134],"crater":[140,1179,128,128],"blades":[271,1179,127,127],"tank_p0":[401,1179,82,121],"carrier_p1":[486,1179,114,119],"drone":[603,1179,115,115],"muzzle":[721,1179,110,110],"tank_p1":[834,1179,75,109],"airship_p1":[912,1179,107,109],"weaver":[1022,1179,108,108],"gunship_p2":[1133,1179,78,108],"radar":[1214,1179,106,106],"heli_p1":[1323,1179,15,106],"airship_p4":[1341,1179,118,105],"carrier_p4":[1462,1179,106,105],"carrier_p3":[1571,1179,100,101],"carrier_p5":[1674,1179,87,99],"carrier_p7":[1764,1179,106,99],"airship_p7":[1873,1179,115,98],"gunship_p4":[3,1316,76,98],"splitter_p0":[82,1316,64,95],"carrier_p8":[149,1316,84,95],"splitter_p1":[236,1316,67,94],"airship_p3":[306,1316,99,94],"airship_p5":[408,1316,87,94],"aa":[498,1316,91,91],"heli_p0":[592,1316,16,90],"bomber_p3":[611,1316,78,90],"carrier_p6":[692,1316,97,88],"airship_p6":[792,1316,54,87],"airship_p8":[849,1316,40,87],"airship_p2":[892,1316,40,84],"runner":[935,1316,82,82],"airship_p0":[1020,1316,48,79],"carrier_p0":[1071,1316,72,78],"carrier_p10":[1146,1316,108,78],"p_heal":[1257,1316,77,77],"p_ice":[1337,1316,77,77],"p_boost":[1417,1316,77,77],"p_bomb":[1497,1316,77,77],"airship_p10":[1577,1316,106,76],"gunship_p0":[1686,1316,41,75],"wing":[1730,1316,74,74],"mini":[1807,1316,72,72],"lamp":[1882,1316,72,72],"gunship_p3":[1957,1316,78,72],"carrier_p2":[3,1417,62,70],"crate2":[68,1417,65,65],"rocket":[136,1417,62,62],"weaver_p1":[201,1417,42,59],"drone_p1":[246,1417,45,57],"weaver_p0":[294,1417,42,56],"tank_p4":[339,1417,50,56],"bomber_p4":[392,1417,78,55],"sandbag":[473,1417,54,54],"crate":[530,1417,53,53],"heli_p2":[586,1417,34,52],"tank_p2":[623,1417,51,48],"tank_p3":[677,1417,51,46],"heli_p4":[731,1417,34,46],"airship_p11":[768,1417,44,46],"airship_p9":[815,1417,50,45],"runner_p0":[868,1417,36,44],"splitter_p3":[907,1417,38,44],"bomber_p2":[948,1417,78,44],"carrier_p9":[1029,1417,63,42],"mini_p1":[1095,1417,21,38],"heli_p3":[1119,1417,34,36],"mini_p0":[1156,1417,20,36],"runner_p1":[1179,1417,30,33],"splitter_p2":[1212,1417,38,33],"weaver_p3":[1253,1417,33,32],"drone_p0":[1289,1417,44,31],"drone_p2":[1336,1417,31,31],"drone_p4":[1370,1417,31,26],"drone_p3":[1404,1417,31,24],"runner_p2":[1438,1417,23,24],"weaver_p2":[1464,1417,33,23],"mini_p3":[1500,1417,21,21],"runner_p3":[1524,1417,23,20],"runner_p4":[1550,1417,23,19],"weaver_p4":[1576,1417,33,19],"splitter_p4":[1612,1417,38,18],"mini_p2":[1653,1417,21,16],"mini_p4":[1677,1417,21,13]},"p":{"drone":[{"k":"drone_p0","fw":0.3826,"fh":0.2696,"ox":-0.3087,"oy":-0.087},{"k":"drone_p1","fw":0.3913,"fh":0.4957,"ox":0.3043,"oy":0.0261},{"k":"drone_p2","fw":0.2696,"fh":0.2696,"ox":0.0,"oy":-0.1826},{"k":"drone_p3","fw":0.2696,"fh":0.2087,"ox":0.0,"oy":0.0217},{"k":"drone_p4","fw":0.2696,"fh":0.2261,"ox":0.0,"oy":0.213}],"runner":[{"k":"runner_p0","fw":0.439,"fh":0.5366,"ox":-0.2805,"oy":0.0488},{"k":"runner_p1","fw":0.3659,"fh":0.4024,"ox":0.3171,"oy":0.1159},{"k":"runner_p2","fw":0.2805,"fh":0.2927,"ox":0.0305,"oy":-0.1951},{"k":"runner_p3","fw":0.2805,"fh":0.2439,"ox":0.0305,"oy":0.0244},{"k":"runner_p4","fw":0.2805,"fh":0.2317,"ox":0.0305,"oy":0.2256}],"weaver":[{"k":"weaver_p0","fw":0.3889,"fh":0.5185,"ox":-0.3056,"oy":0.0741},{"k":"weaver_p1","fw":0.3889,"fh":0.5463,"ox":0.3056,"oy":0.0602},{"k":"weaver_p2","fw":0.3056,"fh":0.213,"ox":-0.0046,"oy":-0.2269},{"k":"weaver_p3","fw":0.3056,"fh":0.2963,"ox":-0.0046,"oy":0.0093},{"k":"weaver_p4","fw":0.3056,"fh":0.1759,"ox":-0.0046,"oy":0.1991}],"tank":[{"k":"tank_p0","fw":0.4162,"fh":0.6142,"ox":-0.2868,"oy":-0.0051},{"k":"tank_p1","fw":0.3807,"fh":0.5533,"ox":0.3046,"oy":0.0254},{"k":"tank_p2","fw":0.2589,"fh":0.2437,"ox":0.0203,"oy":-0.2208},{"k":"tank_p3","fw":0.2589,"fh":0.2335,"ox":0.0203,"oy":-0.0228},{"k":"tank_p4","fw":0.2538,"fh":0.2843,"ox":0.0178,"oy":0.2107}],"splitter":[{"k":"splitter_p0","fw":0.3975,"fh":0.5901,"ox":-0.295,"oy":-0.0062},{"k":"splitter_p1","fw":0.4161,"fh":0.5839,"ox":0.2857,"oy":-0.0031},{"k":"splitter_p2","fw":0.236,"fh":0.205,"ox":-0.0093,"oy":-0.1925},{"k":"splitter_p3","fw":0.236,"fh":0.2733,"ox":-0.0093,"oy":0.0217},{"k":"splitter_p4","fw":0.236,"fh":0.1118,"ox":-0.0093,"oy":0.2019}],"heli":[{"k":"heli_p0","fw":0.1194,"fh":0.6716,"ox":-0.1418,"oy":0.0597},{"k":"heli_p1","fw":0.1119,"fh":0.791,"ox":0.1455,"oy":0.0075},{"k":"heli_p2","fw":0.2537,"fh":0.3881,"ox":0.0,"oy":-0.2761},{"k":"heli_p3","fw":0.2537,"fh":0.2687,"ox":0.0,"oy":0.0149},{"k":"heli_p4","fw":0.2537,"fh":0.3433,"ox":0.0,"oy":0.306}],"mini":[{"k":"mini_p0","fw":0.2778,"fh":0.5,"ox":-0.25,"oy":0.0139},{"k":"mini_p1","fw":0.2917,"fh":0.5278,"ox":0.2431,"oy":0.0},{"k":"mini_p2","fw":0.2917,"fh":0.2222,"ox":-0.0069,"oy":-0.1806},{"k":"mini_p3","fw":0.2917,"fh":0.2917,"ox":-0.0069,"oy":0.0347},{"k":"mini_p4","fw":0.2917,"fh":0.1806,"ox":-0.0069,"oy":0.2153}],"airship":[{"k":"airship_p0","fw":0.1283,"fh":0.2112,"ox":-0.1791,"oy":-0.3035},{"k":"airship_p1","fw":0.2861,"fh":0.2914,"ox":0.0013,"oy":-0.3436},{"k":"airship_p2","fw":0.107,"fh":0.2246,"ox":0.1925,"oy":-0.2834},{"k":"airship_p3","fw":0.2647,"fh":0.2513,"ox":-0.2393,"oy":-0.0749},{"k":"airship_p4","fw":0.3155,"fh":0.2807,"ox":0.016,"oy":-0.0602},{"k":"airship_p5","fw":0.2326,"fh":0.2513,"ox":0.2553,"oy":-0.0749},{"k":"airship_p6","fw":0.1444,"fh":0.2326,"ox":-0.1791,"oy":0.1644},{"k":"airship_p7","fw":0.3075,"fh":0.262,"ox":0.012,"oy":0.1791},{"k":"airship_p8","fw":0.107,"fh":0.2326,"ox":0.1925,"oy":0.1644},{"k":"airship_p9","fw":0.1337,"fh":0.1203,"ox":-0.1925,"oy":0.3382},{"k":"airship_p10","fw":0.2834,"fh":0.2032,"ox":0.0,"oy":0.3797},{"k":"airship_p11","fw":0.1176,"fh":0.123,"ox":0.1979,"oy":0.3396}],"bomber":[{"k":"bomber_p0","fw":0.3896,"fh":0.5706,"ox":-0.296,"oy":0.0031},{"k":"bomber_p1","fw":0.3988,"fh":0.5706,"ox":0.2883,"oy":0.0031},{"k":"bomber_p2","fw":0.2393,"fh":0.135,"ox":-0.0092,"oy":-0.181},{"k":"bomber_p3","fw":0.2393,"fh":0.2761,"ox":-0.0092,"oy":-0.0061},{"k":"bomber_p4","fw":0.2393,"fh":0.1687,"ox":-0.0092,"oy":0.1948}],"gunship":[{"k":"gunship_p0","fw":0.1475,"fh":0.2698,"ox":-0.1996,"oy":-0.0989},{"k":"gunship_p1","fw":0.1619,"fh":0.6475,"ox":0.1924,"oy":0.0899},{"k":"gunship_p2","fw":0.2806,"fh":0.3885,"ox":0.0072,"oy":-0.2734},{"k":"gunship_p3","fw":0.2806,"fh":0.259,"ox":0.0072,"oy":0.0036},{"k":"gunship_p4","fw":0.2734,"fh":0.3525,"ox":0.0036,"oy":0.2914}],"carrier":[{"k":"carrier_p0","fw":0.1925,"fh":0.2086,"ox":-0.2086,"oy":-0.3021},{"k":"carrier_p1","fw":0.3048,"fh":0.3182,"ox":0.0107,"oy":-0.3302},{"k":"carrier_p2","fw":0.1658,"fh":0.1872,"ox":0.2219,"oy":-0.2914},{"k":"carrier_p3","fw":0.2674,"fh":0.2701,"ox":-0.238,"oy":-0.0655},{"k":"carrier_p4","fw":0.2834,"fh":0.2807,"ox":0.0,"oy":-0.0602},{"k":"carrier_p5","fw":0.2326,"fh":0.2647,"ox":0.2553,"oy":-0.0682},{"k":"carrier_p6","fw":0.2594,"fh":0.2353,"ox":-0.2366,"oy":0.1658},{"k":"carrier_p7","fw":0.2834,"fh":0.2647,"ox":0.0,"oy":0.1805},{"k":"carrier_p8","fw":0.2246,"fh":0.254,"ox":0.2513,"oy":0.1751},{"k":"carrier_p9","fw":0.1684,"fh":0.1123,"ox":-0.2152,"oy":0.3342},{"k":"carrier_p10","fw":0.2888,"fh":0.2086,"ox":0.0027,"oy":0.3824}]}},AS=ATLAS.s,PARTS=ATLAS.p,ASZ=2048,MAP=1344,CAMP=[[60, -405, 96], [585, 100, 100], [31, 376, 58], [-330, 523, 58], [-494, -277, 54], [480, -533, 70], [16, 504, 72], [522, 626, 52], [478, 496, 48]];
 const gl=cv.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false,powerPreference:'high-performance'});
 let GLOK=!!gl,texReady=0;
 const VS_Q=`#version 300 es
@@ -1224,6 +1286,7 @@ let FDT=0,smoke=[],booms=[],debris=[],scorch=[],falls=[];
 const SL=[{x:-88,y:0,tx:-300,ty:-200,ph:2.4,e:null},{x:88,y:0,tx:300,ty:200,ph:.6,e:null}];
 const SPR={drone:'drone',runner:'runner',weaver:'weaver',tank:'tank',splitter:'splitter',shooter:'heli',mini:'mini',boss:'airship',bossB:'bomber',bossH:'gunship',bossC:'carrier'};
 const DROP={heal:'p_heal',bomb:'p_bomb',boost:'p_boost',ice:'p_ice'};
+const fog=Array.from({length:13},()=>({x:(R()*2-1)*520,y:(R()*2-1)*420,s:230+R()*220,k:R()*3|0,r:R()*TAU,v:5+R()*7,vr:(R()-.5)*.05}));
 const shade=Array.from({length:5},()=>({x:R()*2-1,y:R()*2-1,s:420+R()*380,k:R()*3|0,r:R()*TAU,v:5+R()*7}));
 const sstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 // Rauchwolke: blendet weich ein und wieder aus
@@ -1261,7 +1324,7 @@ function wreck(e){
 function impact(f){
  boom(f.x,f.y,f.r*(f.boss?6:3.6));
  const sk=AS[f.n+'_sk']?f.n+'_sk':'';
- fadeOld();scorch.push({x:f.x,y:f.y,s:f.r*(f.boss?5.5:3),r:R()*TAU,l:30,k:R()*3|0,crater:1,hulk:sk,hr:f.rot,hs:f.sz*.74});
+ fadeOld();scorch.push({x:f.x,y:f.y,s:f.r*(f.boss?5.5:3),r:R()*TAU,l:30,k:R()*3|0,crater:1,hulk:sk||f.n,hr:f.rot,hs:f.sz*(sk?.74:.56),ph:R()*TAU});
  scatter(f.n,f.x,f.y,f.rot,f.sz*.6,sk?'#4a403a':f.c,sk?5:f.boss?9:2+(R()*2|0),3,f.boss?1.2:.7,Math.atan2(f.vy,f.vx));
  for(let i=0;i<(f.boss?8:3);i++)puff(f.x+(R()-.5)*f.r,f.y+(R()-.5)*f.r,f.r*(.9+R()*.8),1+R()*.6,0,(R()-.5)*50,(R()-.5)*50);
  S.trauma=Math.min(1,S.trauma+(f.boss?.5:.05));snd(f.boss?'big':'blast',f.x);
@@ -1277,7 +1340,9 @@ function draw(){
   if(k.crater){const aB=Math.max(0,Math.min(1,(k.l-8)/8)),aN=Math.max(0,Math.min(1,k.l/8));
    spr('black'+k.k,k.x,k.y,k.s,k.r,BLK,.6*aB,9);spr('crater',k.x,k.y,k.s*.42,k.r,BLK,.55*aB,9);
    spr('crater',k.x,k.y,k.s*.62,k.r,BLK,aN,10);
-   if(k.hulk)spr(k.hulk,k.x,k.y,k.hs,k.hr,[.42,.39,.35],Math.max(0,Math.min(1,(k.l-12)/5)))}
+   if(k.hulk){spr(k.hulk,k.x,k.y,k.hs,k.hr,[.3,.28,.25],Math.max(0,Math.min(1,(k.l-12)/5)));
+    const b=Math.max(0,Math.min(1,(k.l-19)/3)); // das Wrack brennt die ersten Sekunden
+    if(b>0){spr('exp'+(1+((S.t*11+k.ph*5)|0)%5),k.x,k.y,k.hs*.42*(.8+.2*b),k.ph+S.t,'#ffffff',.85*b,1);lite(k.x,k.y,k.hs*1.3,[1,.56,.22],.7*b*(.85+.15*Math.sin(S.t*23+k.ph)));if(R()<dt*3)puff(k.x,k.y,k.hs*.3,1.2,1,0,-16)}}}
   else spr('black'+k.k,k.x,k.y,k.s,k.r,BLK,.5*Math.min(1,k.l/3),9)}
  scorch=scorch.filter(k=>k.l>0);
  // Lager: warmes Fensterlicht, leicht flackernd; Stellung: Lampen an den vier Platten
@@ -1285,6 +1350,7 @@ function draw(){
  for(const [x,y] of [[-124,0],[124,0],[0,-124],[0,124]]){lite(x,y,58,[1,.68,.3],.75);rect(x,y,x?3:16,x?16:3,[1,.72,.32],.95)}
  lite(0,0,150,[1,.8,.55],od?.9:.3);
  for(const c of shade){c.x+=c.v*dt/hw*.5;if(c.x>1.9){c.x=-1.9;c.y=R()*2-1}spr('puff'+c.k,c.x*hw,c.y*hh,c.s,c.r,BLK,.16,9)}
+ for(const c of fog){c.x+=c.v*dt;c.r+=c.vr*dt;if(c.x>560){c.x=-560;c.y=(R()*2-1)*420}spr('puff'+c.k,c.x,c.y,c.s,c.r,[.6,.67,.78],.13)}
  for(const r of rings){const f=1-r.l/r.m;ring(r.x,r.y,r.r+(r.R-r.r)*f,2.2,fx(r.c),(1-f)*.35)}
  // Trümmer, die schon fast am Boden sind, und ihr Rauch liegen unter den Fliegern
  for(const d of debris){
@@ -1334,7 +1400,9 @@ function draw(){
   if(T.boss||T.shoot)e.ha=toCore+(T.tan&&Math.hypot(e.x,e.y)<T.orbit+4?Math.PI/2:0);
   else if(dx*dx+dy*dy>1e-5){const d=((Math.atan2(dy,dx)-e.ha+Math.PI*3)%TAU)-Math.PI;e.ha+=d*Math.min(1,dt*9)}
   const sz=T.r*(T.boss?3.4:3.7),col=e.frz>0?'#dfeaf0':T.c,rot=e.ha+Math.PI/2,alt=T.boss?26:10+T.r*.5,nm=SPR[e.k]||'drone';
+  spr(nm,e.x,e.y,sz*1.07,rot,[.45,.55,.8],.11,7);
   plane(nm,e.x,e.y,sz,rot,col,1,alt);
+  if(((S.t*1.1+e.ph)%1)<.14){const bx=e.x-Math.cos(e.ha)*sz*.37,by=e.y-Math.sin(e.ha)*sz*.37;dot(bx,by,5,[1,.14,.08],1);lite(bx,by,15,[1,.2,.12],.5)}
   if(T.shoot||T.rotor)spr('blades',e.x,e.y,sz*.95,S.t*22+e.ph,'#d9d6c8',.7);
   if(e.fl>0)spr(nm,e.x,e.y,sz,rot,'#ffffff',.5,7);
   if(T.el){ // vier Ecken mit fester Schenkellänge, nur ihr Abstand pulsiert
@@ -1354,24 +1422,42 @@ function draw(){
  }
  for(const b of eb){plane('rocket',b.x,b.y,26,Math.atan2(b.vy,b.vx)+Math.PI/2,'#b9b4a4',1,8);dot(b.x-b.vx*.05,b.y-b.vy*.05,8,[1,.7,.35],.7);lite(b.x,b.y,34,[1,.65,.3],.6);if(R()<dt*20)puff(b.x-b.vx*.06,b.y-b.vy*.06,7,.5,0)}
  for(const d of dr){const c=fx(ITEMS[d.k].c);plane(DROP[d.k],d.x,d.y,32+Math.sin(S.t*8)*3,Math.sin(S.t*3)*.25,[c[0]*1.25,c[1]*1.25,c[2]*1.25],1,6);ring(d.x,d.y,19,1.2,c,.45);lite(d.x,d.y,46,c,.7)}
+ // Ausbau der Stellung, je nach Welle: Sandsäcke, Munitionskisten, Radar, Zusatzgeschütze, Kommandoturm
+ {const w=S.st==='menu'?0:S.wave,G='#b7ae96';
+  for(let i=0;i<12;i++){if(i%3===1&&w<5)continue;const a=i*TAU/12+.26,rr=i%3===1?49:47;spr('sandbag',Math.cos(a)*rr,Math.sin(a)*rr,22,a+Math.PI/2,i%2?'#bdb298':'#aaa089',1)}
+  if(w>=5){plane('crate',-58,-52,22,.3,G,1,2);plane('crate2',-70,-40,27,-.5,G,1,2);plane('crate',62,50,22,1.1,G,1,2)}
+  if(w>=10){plane('radar',0,-88,44,S.t*.9,'#b3b7a8',1,4);plane('crate2',60,-56,27,.9,G,1,2);plane('crate',-64,56,22,2,G,1,2)}
+  if(w>=15)for(const sy of [-1,1]){ // Zusatzgeschütze: richten sich auf den nächsten Flieger (Zierde)
+   const gx=sy*40,gy=sy*88;let t=null,bd=1e9;for(const e of en){const d=(e.x-gx)**2+(e.y-gy)**2;if(d<bd){bd=d;t=e}}
+   const ga=t?Math.atan2(t.y-gy,t.x-gx):S.t*.2*sy;spr('lamp',gx,gy,30,0,'#8f927f',1);plane('aa',gx,gy,38,ga+Math.PI/2,'#c4bfae',1,3);
+   if(t&&bd<300*300&&((S.t*3+sy)%1)<.12){const c=Math.cos(ga),s2=Math.sin(ga);line(gx+c*18,gy+s2*18,gx+c*70,gy+s2*70,1.6,[1,.8,.45],.9);lite(gx+c*14,gy+s2*14,60,[1,.74,.4],.7)}}
+  if(w>=20){plane('tower',-84,-84,58,0,'#a9a592',1,6);lite(-84,-78,50,[1,.7,.36],.6);dot(-84,-76,3,[1,.75,.4],.9)}
+ }
  // Begleitjäger
  const no=u('orb');for(let k=0;k<(EV.orb?2:1);k++)for(let i=0;i<no;i++){const dir=k?-1:1,a=dir*core.orb+i*TAU/no,or=orbRad(k);plane('wing',Math.cos(a)*or,Math.sin(a)*or,EV.orb?36:31,a+(dir>0?Math.PI:0),EV.orb?'#cdb277':'#93a6b5',1,9)}
  // Geschütz
  if(S.st!=='menu'){
   const cc=core.hit>0?'#c9705f':od?'#d9b45c':'#b9b4a4',ca=Math.cos(core.ang),sa=Math.sin(core.ang);
   spr('base',0,0,66,0,cc,1);
-  plane('barrel',ca*13,sa*13,60,core.ang+Math.PI/2,'#cfcabb',1,3);
+  // Rückstoß: die Rohre fahren beim Schuss kurz zurück. Mehrfachschuss bringt zusätzliche Rohrpaare, das Heckgeschütz ein Rohr nach hinten.
+  const rec=Math.max(0,core.mz||0)/.07*6,nb=Math.min(4,1+((u('multi')+(EV.multi?3:0)+1)>>1)),bs=60*(1+Math.min(.2,u('dmg')*.025));
+  if(u('rear'))plane('barrel',-ca*(10-rec*.5),-sa*(10-rec*.5),44,core.ang-Math.PI/2,'#b9b4a4',1,3);
+  for(let i=0;i<nb;i++){const o=(i-(nb-1)/2),la=core.ang+o*.12,ox=-sa*o*10,oy=ca*o*10;plane('barrel',ox+Math.cos(la)*(13-rec),oy+Math.sin(la)*(13-rec),bs,la+Math.PI/2,'#cfcabb',1,3)}
   core.mz=(core.mz||0)-dt;if(core.mz>0){spr('muzzle',ca*54,sa*54,46,core.ang+Math.PI/2,'#ffffff',1,1);dot(ca*50,sa*50,34,[1,.75,.4],.5);lite(ca*40,sa*40,190,[1,.74,.4],1.5*Math.min(1,core.mz/.05))}
   const hf=clamp(core.hp/P.maxhp,0,1);arc(0,0,40,-Math.PI/2,-Math.PI/2+TAU*hf,1.6,hf<.3?[.85,.3,.22]:[.62,.7,.42],.8);
   if(S.boost>0)arc(0,0,52,-Math.PI/2,-Math.PI/2+TAU*S.boost/8,1.4,[.9,.7,.3],.9);
   if(u('shield')&&core.sh<=0)ring(0,0,47+Math.sin(S.t*4)*1.5,1.3,[.75,.82,.86],.7);
   if(od&&pa.length<PMAX)burst(0,0,R()<.5?'#fff23d':'#ff7a1a',2,300);
  }
+ {const warn=(x,y,boss)=>{const d=Math.hypot(x,y)||1,c=x/d,s=y/d,k=Math.min((hw-16)/Math.abs(c||1e-6),(hh-30)/Math.abs(s||1e-6)),px=c*k,py=s*k,a=.55+.45*Math.sin(S.t*9),col=boss?[1,.3,.2]:[1,.72,.25];
+   for(let i=0;i<2;i++){const q=-i*7,tx=px+c*q,ty=py+s*q;line(tx,ty,tx-c*7-s*7,ty-s*7+c*7,2.4,col,a);line(tx,ty,tx-c*7+s*7,ty-s*7-c*7,2.4,col,a)}};
+  if(S.st==='play'){for(const e of en)if((e.T.boss||e.T.el)&&(Math.abs(e.x)>hw||Math.abs(e.y)>hh))warn(e.x,e.y,e.T.boss);
+   for(const q of S.queue){if(q.t-S.wt>2.5)break;if(q.el||ET[q.k].boss)warn(Math.cos(q.a),Math.sin(q.a),ET[q.k].boss)}}}
  // Zwei Suchscheinwerfer: verfolgen Elite-Flugzeuge und Bosse, sonst den nächsten Gegner; ohne Ziel schwenken sie
  SL.forEach((s,i)=>{
   const o=SL[1-i];
   if(S.st==='play'&&en.length){
-   if(!s.e||s.e.hp<=0||!en.includes(s.e)){let best=null,bv=1e9;for(const e of en){if(e===o.e)continue;const v=Math.hypot(e.x,e.y)-(e.T.boss?900:e.T.el?600:0)+Math.hypot(e.x-s.x,e.y-s.y)*.3;if(v<bv){bv=v;best=e}}s.e=best}
+   if(!s.e||s.e.hp<=0||!en.includes(s.e)){let best=null,bv=1e9;for(const e of en){if(e===o.e&&!e.T.boss)continue;const v=Math.hypot(e.x,e.y)-(e.T.boss?900:e.T.el?600:0)+Math.hypot(e.x-s.x,e.y-s.y)*.3;if(v<bv){bv=v;best=e}}s.e=best}
   }else s.e=null;
   let gx,gy;
   if(s.e){gx=s.e.x;gy=s.e.y}else{const a=s.ph+S.t*.16*(i?-1:1),rr=230+70*Math.sin(S.t*.07+i*2);gx=s.x+Math.cos(a)*rr;gy=s.y+Math.sin(a)*rr*.8}
@@ -1380,6 +1466,7 @@ function draw(){
   const sv=Math.hypot(s.vx,s.vy),vm=s.e?190:100;if(sv>vm){s.vx*=vm/sv;s.vy*=vm/sv}
   s.tx+=s.vx*dt;s.ty+=s.vy*dt;
   const bx=s.tx-s.x,by=s.ty-s.y,len=Math.hypot(bx,by)||1,ang=Math.atan2(by,bx),spot=s.e?Math.max(70,s.e.T.r*5):78;
+  s.sr=spot*.95;
   put(s.x+bx*.68,s.y+by*.68,len*1.36,spot*1.9,ang,6,5/spot,0,0,0,[.72,.84,1],.3*Math.min(1,len/150));
   lite(s.tx,s.ty,spot*1.25,[.78,.88,1],1.2*Math.min(1,len/150),-bx/len,-by/len);
   spr('lamp',s.x,s.y,30,ang,'#aeb3a6',1);dot(s.x+bx/len*6,s.y+by/len*6,7,[.85,.93,1],1);lite(s.x,s.y,40,[.8,.88,1],.35);
@@ -1420,7 +1507,7 @@ function hud(){
  if(lo){const k=Math.round((1-lf/.3)*10);if(k!==hud.lk){hud.lk=k;document.body.style.setProperty('--low',k/10);document.body.style.setProperty('--lowt',(1.1-.06*k)+'s')}}
  $('left').textContent=S.st==='play'?tr('GEGNER')+' '+(en.length+S.queue.length):'';
  $('right').textContent=S.st==='play'?'DPS '+Math.round(S.dps):'';
- $('odf').style.width=(S.od>0?S.od/5*100:S.odc)+'%';$('od').classList.toggle('rdy',S.odc>=100&&S.od<=0);
+ $('odf').style.width=(S.od>0?S.od/5*100:S.odc)+'%';$('od').classList.toggle('rdy',S.odc>=100&&S.od<=0);$('odp').textContent=S.od>0?'':S.odc>=100?'»':Math.floor(S.odc)+' %';
 }
 // Was eine Karte auf ihrer aktuellen Stufe insgesamt bewirkt (für die Info im Pausenmenü)
 const nf=x=>(Math.round(x*10)/10).toLocaleString(lang==='de'?'de-DE':'en-US');
@@ -1456,7 +1543,7 @@ let delArm=false;
 function skillsHTML(){
  const on=k=>infoSel&&infoSel[0]==='k'&&infoSel[1]===k?' on':'';let h='<div class="skills">';const ks=owned();
  for(let i=0;i<MAXSK;i++){const k=ks[i];if(!k){h+='<div class="sk empty">'+tr('FREI')+'</div>';continue}
-  const c=CBY[k],e=c.ev&&EV[k];h+='<button class="sk'+on(k)+'" data-i="k:'+k+'" style="--c:'+(e?'#d9a441':RAR[c.r].c)+'"><i>'+c.ic+'</i><b>'+tr(e?c.ev.n:c.n)+'</b><em>'+tr('STUFE')+' '+ups[k]+'</em>'+lvRank(ups[k])+'</button>'}
+  const c=CBY[k],e=c.ev&&EV[k];h+='<button class="sk'+on(k)+'" data-i="k:'+k+'" style="--c:'+(e?'#d9a441':RAR[c.r].c)+'"><i>'+ico(k)+'</i><b>'+tr(e?c.ev.n:c.n)+'</b><em>'+tr('STUFE')+' '+ups[k]+'</em>'+lvRank(ups[k])+'</button>'}
  h+='</div>';
  const sy=SYN.filter(x=>SY[x.id]);
  if(sy.length)h+='<div class="build">'+sy.map(x=>'<button data-i="s:'+x.id+'" class="s'+(infoSel&&infoSel[0]==='s'&&infoSel[1]===x.id?' on':'')+'"><b>'+tr(x.n)+'</b></button>').join('')+'</div>';
@@ -1473,7 +1560,7 @@ function buildHTML(click){
  h+=SYN.filter(x=>SY[x.id]).map(x=>'<'+tag+' data-i="s:'+x.id+'" class="s'+on('s',x.id)+'"><b>'+tr(x.n)+'</b></'+tag+'>').join('');
  return h||'<span>'+tr('keine Karten')+'</span>';
 }
-function renderBar(){document.querySelectorAll('.slot').forEach((b,i)=>{const k=S.inv[i];b.classList.toggle('full',!!k);b.textContent=k?ITEMS[k].ic:'';b.style.setProperty('--c',k?ITEMS[k].c:'#555')})}
+function renderBar(){document.querySelectorAll('.slot').forEach((b,i)=>{const k=S.inv[i];b.classList.toggle('full',!!k);b.innerHTML=k?ico('i_'+k):'';b.style.setProperty('--c',k?ITEMS[k].c:'#555')})}
 function extra(c){
  const nl=u(c.id)+1;
  if(nl===1)for(const x of SYN){const o=x.a===c.id?x.b:x.b===c.id?x.a:null;if(o&&u(o)>0)return '<div class="ex hot">'+tr('SYNERGIE')+' · '+tr(x.n)+': '+tr(x.d)+'</div>'}
@@ -1501,7 +1588,7 @@ function offer(){
  $('deck').innerHTML='';
  out.forEach((c,i)=>{
   const b=document.createElement('button');b.className='card';b.style.setProperty('--c',RAR[c.r].c);
-  b.innerHTML='<div class="ic"><span>'+c.ic+'</span></div><div class="rar">'+tr(c.t||RAR[c.r].n)+'</div><div class="nm">'+tr(c.n)+'</div><div class="ds">'+tr(c.d)+'</div>'+extra(c)+'<div class="lv">'+tr('STUFE')+' '+u(c.id)+' → '+(u(c.id)+1)+'</div>';
+  b.innerHTML='<div class="ic">'+ico(c.id)+'</div><div class="rar">'+tr(c.t||RAR[c.r].n)+'</div><div class="nm">'+tr(c.n)+'</div><div class="ds">'+hi(tr(c.d))+'</div>'+extra(c)+'<div class="lv"><span class="st">'+lvStars(u(c.id)+1)+'</span>'+(u(c.id)?tr('STUFE')+' '+u(c.id)+' → '+(u(c.id)+1):'<span class="nw">'+tr('NEU')+'</span>')+'</div>';
   b.onclick=()=>take(c);b.dataset.i=i;$('deck').appendChild(b);
  });
  $('skc').textContent='SKILLS '+owned().length+' / '+MAXSK;
