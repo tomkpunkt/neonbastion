@@ -6,7 +6,7 @@
    2. Lichtpuffer in halber Auflösung: jede Lichtquelle addiert Farbe und ihre Einfallsrichtung.
    3. Zusammensetzen: Farbe x (Mondlicht + Lichtpuffer, je nach Normale) + Selbstleuchten + Bloom, dann Tönung, Vignette, Korn.
    Quad-Arten (mode): 0 Sprite, 1 Feuer (leuchtet selbst), 2 Strich, 3 Ring, 4 Leuchtpunkt, 5 Rechteck (Anzeige),
-   6 Scheinwerferkegel, 7 weiße Silhouette (Treffer), 8 Bodenkarte, 9 Schatten/Brandfleck, 10 Relief (nur Normalen, z. B. Krater). */
+   6 Scheinwerferkegel, 7 weiße Silhouette (Treffer), 8 Bodenkarte, 9 Schatten/Brandfleck, 10 Relief (nur Normalen, z. B. Krater), 11 Schildkuppel (Wabennetz). */
 const ATLAS=/*@ATLAS@*/,AS=ATLAS.s,PARTS=ATLAS.p,ASZ=2048,MAP=1344,CAMP=/*@LIGHTS@*/;
 const gl=cv.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false,powerPreference:'high-performance'});
 let GLOK=!!gl,texReady=0;
@@ -31,7 +31,15 @@ void main(){float m=vMode;o=vec4(0.);e=vec4(0.);n=vec4(0.);
  else if(m<8.5){vec3 d=texture(uDet,vUV*43.).rgb,d2=texture(uDet,vUV*137.+.37).rgb;o=vec4(texture(uGnd,vUV).rgb*(.83+.2*d.b+.14*d2.b)*vCol.rgb,1.);e=vec4(0.,0.,0.,1.);
   vec3 q=texture(uGN,vUV).xyz*2.-1.;q.xy=q.xy*.8+(d.rg-.5)*.2+(d2.rg-.5)*.22;n=vec4(normalize(q)*.5+.5,1.);}
  else if(m<9.5){float a=texture(uT,vUV).a*vCol.a;o=vec4(vCol.rgb*a,a);}
- else{float a=texture(uT,vUV).a*vCol.a;vec3 q=texture(uTN,vUV).xyz*2.-1.;q.xy=vec2(q.x*vRot.x-q.y*vRot.y,q.x*vRot.y+q.y*vRot.x);n=vec4((q*.5+.5)*a,a);}
+ else if(m<10.5){float a=texture(uT,vUV).a*vCol.a;vec3 q=texture(uTN,vUV).xyz*2.-1.;q.xy=vec2(q.x*vRot.x-q.y*vRot.y,q.x*vRot.y+q.y*vRot.x);n=vec4((q*.5+.5)*a,a);}
+ else{vec2 p=vQ*2.;float r=length(p);if(r<1.){ // Schildkuppel von oben: Wabennetz, zum Rand hin gestaucht, Kanten leuchten, Waben flackern einzeln
+  float z=sqrt(1.-r*r);vec2 g=p/(.55+z)*2.4;const vec2 s=vec2(1.,1.7320508);
+  vec4 hc=floor(vec4(g,g-vec2(.5,1.))/s.xyxy)+.5;vec4 h=vec4(g-hc.xy*s,g-(hc.zw+.5)*s);
+  bool A=dot(h.xy,h.xy)<dot(h.zw,h.zw);vec2 q=abs(A?h.xy:h.zw);vec2 id=A?hc.xy:hc.zw+.5;
+  float d=max(dot(q,s*.5),q.x),ln=smoothstep(.33,.5,d),c2=smoothstep(.44,.5,d);
+  float fl=.6+.4*sin(vI.x*2.+id.x*3.7+id.y*5.3),rim=smoothstep(.72,1.,r)*(1.-smoothstep(.97,1.,r));
+  float k=(ln*.35*fl+c2*.9+rim*.5+.05)*(.45+.55*r)*vCol.a*(1.+vI.y*2.);
+  e=vec4(mix(vCol.rgb,vec3(1.),c2*.6)*k,0.);}}
 }`;
 // Lichtquelle: weicher Kreis. Ausgabe 0 = Farbe (halbiert, damit Platz nach oben bleibt), Ausgabe 1 = Einfallsrichtung (+x,-x,+y,-y)
 const FS_L=`#version 300 es
@@ -304,11 +312,14 @@ function draw(){
   const cc=core.hit>0?'#c9705f':od?'#d9b45c':'#b9b4a4',ca=Math.cos(core.ang),sa=Math.sin(core.ang);
   spr('base',0,0,66,0,cc,1);
   // Rückstoß: das Rohr fährt beim Schuss kurz zurück
-  const rec=Math.max(0,core.mz||0)/.07*6;
-  plane('barrel',ca*(13-rec),sa*(13-rec),60,core.ang+Math.PI/2,'#cfcabb',1,3);
-  core.mz=(core.mz||0)-dt;if(core.mz>0){spr('muzzle',ca*54,sa*54,46,core.ang+Math.PI/2,'#ffffff',1,1);dot(ca*50,sa*50,34,[1,.75,.4],.5);lite(ca*40,sa*40,190,[1,.74,.4],1.5*Math.min(1,core.mz/.05))}
+  const rec=Math.max(0,core.mz||0)/.07*3;
+  plane('barrel',ca*(6-rec),sa*(6-rec),60,core.ang+Math.PI/2,'#cfcabb',1,3);
+  core.mz=(core.mz||0)-dt;if(core.mz>0){spr('muzzle',ca*47,sa*47,46,core.ang+Math.PI/2,'#ffffff',1,1);dot(ca*43,sa*43,34,[1,.75,.4],.5);lite(ca*34,sa*34,190,[1,.74,.4],1.5*Math.min(1,core.mz/.05))}
   if(S.boost>0)arc(0,0,52,-Math.PI/2,-Math.PI/2+TAU*S.boost/8,1.4,[.9,.7,.3],.9);
-  if(u('shield')&&core.sh<=0)ring(0,0,47+Math.sin(S.t*4)*1.5,1.3,[.75,.82,.86],.7);
+  // Schild: Wabenkuppel über dem Geschütz; beim Brechen blitzt sie kurz auf und dehnt sich aus
+  if(u('shield')){const up=core.sh<=0;if(!up&&core.shUp)core.shF=.4;core.shUp=up;core.shF=(core.shF||0)-dt;
+   if(up){put(0,0,150,150,0,11,S.t,0,0,0,[.25,.68,1],.72+.08*Math.sin(S.t*3));lite(0,0,95,[.3,.7,1],.3)}
+   else if(core.shF>0){const f=core.shF/.4;put(0,0,150*(1.3-.3*f),150*(1.3-.3*f),0,11,S.t*4,1.5*f,0,0,[.4,.8,1],f);lite(0,0,140,[.4,.8,1],f)}}
   if(od&&pa.length<PMAX)burst(0,0,R()<.5?'#fff23d':'#ff7a1a',2,300);
  }
  {const warn=(x,y,boss)=>{const d=Math.hypot(x,y)||1,c=x/d,s=y/d,k=Math.min((hw-16)/Math.abs(c||1e-6),(hh-30)/Math.abs(s||1e-6)),px=c*k,py=s*k,a=.55+.45*Math.sin(S.t*9),col=boss?[1,.3,.2]:[1,.72,.25];
