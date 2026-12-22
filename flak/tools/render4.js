@@ -300,10 +300,10 @@ function draw(){
    if(!s.e||s.e.hp<=0||!en.includes(s.e)){let best=null,bv=1e9;for(const e of en){if(e===o.e)continue;const v=Math.hypot(e.x,e.y)-(e.T.boss?900:e.T.el?600:0)+Math.hypot(e.x-s.x,e.y-s.y)*.3;if(v<bv){bv=v;best=e}}s.e=best}
   }else s.e=null;
   let gx,gy;
-  if(s.e){gx=s.e.x;gy=s.e.y}else{const a=s.ph+S.t*.11*(i?-1:1),rr=230+70*Math.sin(S.t*.07+i*2);gx=s.x+Math.cos(a)*rr;gy=s.y+Math.sin(a)*rr*.8}
+  if(s.e){gx=s.e.x;gy=s.e.y}else{const a=s.ph+S.t*.16*(i?-1:1),rr=230+70*Math.sin(S.t*.07+i*2);gx=s.x+Math.cos(a)*rr;gy=s.y+Math.sin(a)*rr*.8}
   // träge Bewegung: gefederte Beschleunigung zum Ziel, gedämpft, mit begrenzter Schwenkgeschwindigkeit
-  s.vx=(s.vx||0)+((gx-s.tx)*1.5-(s.vx||0)*2.4)*dt;s.vy=(s.vy||0)+((gy-s.ty)*1.5-(s.vy||0)*2.4)*dt;
-  const sv=Math.hypot(s.vx,s.vy),vm=s.e?125:70;if(sv>vm){s.vx*=vm/sv;s.vy*=vm/sv}
+  s.vx=(s.vx||0)+((gx-s.tx)*2.6-(s.vx||0)*3.2)*dt;s.vy=(s.vy||0)+((gy-s.ty)*2.6-(s.vy||0)*3.2)*dt;
+  const sv=Math.hypot(s.vx,s.vy),vm=s.e?190:100;if(sv>vm){s.vx*=vm/sv;s.vy*=vm/sv}
   s.tx+=s.vx*dt;s.ty+=s.vy*dt;
   const bx=s.tx-s.x,by=s.ty-s.y,len=Math.hypot(bx,by)||1,ang=Math.atan2(by,bx),spot=s.e?Math.max(70,s.e.T.r*5):78;
   put(s.x+bx*.68,s.y+by*.68,len*1.36,spot*1.9,ang,6,5/spot,0,0,0,[.72,.84,1],.3*Math.min(1,len/150));
