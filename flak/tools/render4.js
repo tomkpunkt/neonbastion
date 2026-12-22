@@ -303,12 +303,10 @@ function draw(){
  if(S.st!=='menu'){
   const cc=core.hit>0?'#c9705f':od?'#d9b45c':'#b9b4a4',ca=Math.cos(core.ang),sa=Math.sin(core.ang);
   spr('base',0,0,66,0,cc,1);
-  // Rückstoß: die Rohre fahren beim Schuss kurz zurück. Mehrfachschuss bringt zusätzliche Rohrpaare, das Heckgeschütz ein Rohr nach hinten.
-  const rec=Math.max(0,core.mz||0)/.07*6,nb=Math.min(4,1+((u('multi')+(EV.multi?3:0)+1)>>1)),bs=60*(1+Math.min(.2,u('dmg')*.025));
-  if(u('rear'))plane('barrel',-ca*(10-rec*.5),-sa*(10-rec*.5),44,core.ang-Math.PI/2,'#b9b4a4',1,3);
-  for(let i=0;i<nb;i++){const o=(i-(nb-1)/2),la=core.ang+o*.12,ox=-sa*o*10,oy=ca*o*10;plane('barrel',ox+Math.cos(la)*(13-rec),oy+Math.sin(la)*(13-rec),bs,la+Math.PI/2,'#cfcabb',1,3)}
+  // Rückstoß: das Rohr fährt beim Schuss kurz zurück
+  const rec=Math.max(0,core.mz||0)/.07*6;
+  plane('barrel',ca*(13-rec),sa*(13-rec),60,core.ang+Math.PI/2,'#cfcabb',1,3);
   core.mz=(core.mz||0)-dt;if(core.mz>0){spr('muzzle',ca*54,sa*54,46,core.ang+Math.PI/2,'#ffffff',1,1);dot(ca*50,sa*50,34,[1,.75,.4],.5);lite(ca*40,sa*40,190,[1,.74,.4],1.5*Math.min(1,core.mz/.05))}
-  const hf=clamp(core.hp/P.maxhp,0,1);arc(0,0,40,-Math.PI/2,-Math.PI/2+TAU*hf,1.6,hf<.3?[.85,.3,.22]:[.62,.7,.42],.8);
   if(S.boost>0)arc(0,0,52,-Math.PI/2,-Math.PI/2+TAU*S.boost/8,1.4,[.9,.7,.3],.9);
   if(u('shield')&&core.sh<=0)ring(0,0,47+Math.sin(S.t*4)*1.5,1.3,[.75,.82,.86],.7);
   if(od&&pa.length<PMAX)burst(0,0,R()<.5?'#fff23d':'#ff7a1a',2,300);
@@ -331,8 +329,8 @@ function draw(){
   s.tx+=s.vx*dt;s.ty+=s.vy*dt;
   const bx=s.tx-s.x,by=s.ty-s.y,len=Math.hypot(bx,by)||1,ang=Math.atan2(by,bx),spot=s.e?Math.max(70,s.e.T.r*5):78;
   s.sr=spot*.95;
-  put(s.x+bx*.68,s.y+by*.68,len*1.36,spot*1.9,ang,6,5/spot,0,0,0,[.72,.84,1],.3*Math.min(1,len/150));
-  lite(s.tx,s.ty,spot*1.25,[.78,.88,1],1.2*Math.min(1,len/150),-bx/len,-by/len);
+  put(s.x+bx*.68,s.y+by*.68,len*1.36,spot*1.9,ang,6,5/spot,0,0,0,[.72,.84,1],(s.e?.2:.3)*Math.min(1,len/150));
+  lite(s.tx,s.ty,spot*1.25,[.78,.88,1],(s.e?.6:1.1)*Math.min(1,len/150),-bx/len,-by/len);
   spr('lamp',s.x,s.y,30,ang,'#aeb3a6',1);dot(s.x+bx/len*6,s.y+by/len*6,7,[.85,.93,1],1);lite(s.x,s.y,40,[.8,.88,1],.35);
  });
  // Leuchtspur, Funken, Blitze
