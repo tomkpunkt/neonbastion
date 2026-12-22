@@ -27,10 +27,23 @@ for i in range(9):items.append((f'exp{i}',png(f'{SMK}/Explosion/explosion{i:02d}
 items.append(('flash0',png(f'{SMK}/Flash/flash00.png',256)))
 # ---- Luftschiff-Gerippe: gleiche Zeichnung ohne Hülle, nur Umriss und Spanten, kräftiger gezeichnet
 def skeleton(name,D):
+    # Umriss und Flossen aus der Zeichnung, dazu ein kräftiges Gerippe: Ringspanten quer, Längsträger entlang des Rumpfs
     global VEC
-    src=open(f'{VEC}/{name}.svg').read().replace('fill="#FFFFFF"','fill="none"').replace('stroke="#B2B7BB"','stroke="#8d8f88"').replace('stroke="#2A2A2A"','stroke="#8d8f88"')
-    src=re.sub(r'stroke-width="([0-9.]+)"',lambda m:'stroke-width="%.3f"'%(float(m.group(1))*1.6),src)
-    open('/tmp/_sk.svg','w').write(src);v=VEC;VEC='/tmp';im=svg('_sk',D);VEC=v;return im
+    import numpy as np,cv2
+    src=open(f'{VEC}/{name}.svg').read().replace('fill="#FFFFFF"','fill="none"').replace('stroke="#B2B7BB"','stroke="#77756f"').replace('stroke="#2A2A2A"','stroke="#8d8a82"')
+    src=re.sub(r'stroke-width="([0-9.]+)"',lambda m:'stroke-width="%.3f"'%(float(m.group(1))*1.5),src)
+    open('/tmp/_sk.svg','w').write(src);v=VEC;VEC='/tmp';lines=svg('_sk',D);VEC=v
+    full=(np.asarray(svg(name,D))[...,3]>128).astype(np.uint8);S=full.shape[0]
+    body=cv2.dilate(cv2.erode(full,np.ones((25,25),np.uint8)),np.ones((21,21),np.uint8))&full   # Rumpf ohne Flossen und Gondeln
+    L=np.zeros((S,S),np.uint8);rows=[(y,np.where(body[y])[0]) for y in range(S)];rows=[(y,x[0],x[-1]) for y,x in rows if len(x)>12]
+    y0,y1=rows[0][0],rows[-1][0]
+    for y,xa,xb in rows:
+        if (y-y0)%22==11:cv2.line(L,(int(xa),y),(int(xb),y),255,4,cv2.LINE_AA)                     # Ringspanten
+    for k in(-.62,-.22,.22,.62):
+        pts=np.array([[(xa+xb)/2+k*(xb-xa)/2,y] for y,xa,xb in rows[::4]],np.int32);cv2.polylines(L,[pts],False,255,3,cv2.LINE_AA)   # Längsträger
+    cs,_=cv2.findContours(body,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE);cv2.drawContours(L,cs,-1,255,5,cv2.LINE_AA)
+    g=np.zeros((S,S,4),np.uint8);g[...,:3]=(186,176,160);g[...,3]=L
+    out=lines.copy();out.alpha_composite(Image.fromarray(g,'RGBA'));return out
 items.append(('airship_sk',skeleton('unit_airship_a',156)));items.append(('carrier_sk',skeleton('unit_airship_b',156)))
 # ---- Einschlagkrater: Umriss mit unruhigem Rand; die Form selbst steckt in der Normal Map
 import numpy as _np

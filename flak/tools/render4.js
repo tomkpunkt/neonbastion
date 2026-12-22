@@ -173,15 +173,22 @@ function scatter(n,x,y,rot,sz,col,count,alt,speed,heading){
 // und schlägt schließlich auf dem Boden ein (Explosion, Krater, restliche Trümmer).
 function wreck(e){
  const T=e.T,n=SPR[e.k]||'drone',sz=T.r*(T.boss?3.4:3.7),ha=e.ha===undefined?Math.atan2(-e.y,-e.x):e.ha,v=T.v*(S.vM||1)*(T.boss?.7:.95)+18,alt=T.boss?26:10+T.r*.5;
- boom(e.x,e.y,T.r*(T.boss?3:2.3),1);
- scatter(n,e.x,e.y,ha+Math.PI/2,sz,T.c,T.boss?3:R()<.6?1:0,alt,1,ha);
+ const sk=!!AS[n+'_sk'];
+ if(sk){for(let i=0;i<2;i++)boom(e.x+(R()-.5)*T.r*1.6,e.y+(R()-.5)*T.r*1.6,T.r*1.2,1)}
+ else{boom(e.x,e.y,T.r*(T.boss?3:2.3),1);scatter(n,e.x,e.y,ha+Math.PI/2,sz,T.c,T.boss?3:R()<.6?1:0,alt,1,ha)}
  if(falls.length>60){boom(e.x,e.y,T.r*4.4);return}
- falls.push({n,x:e.x,y:e.y,vx:Math.cos(ha)*v,vy:Math.sin(ha)*v,rot:ha+Math.PI/2,vr:(R()<.5?-1:1)*(1.2+R()*2.2),turn:(R()-.5)*1.6,sz,t:0,d:T.boss?2.8:1+R()*.7,c:T.c,alt,ph:R()*TAU,boss:!!T.boss,r:T.r});
+ const f={n,x:e.x,y:e.y,vx:Math.cos(ha)*v,vy:Math.sin(ha)*v,rot:ha+Math.PI/2,vr:(R()<.5?-1:1)*(1.2+R()*2.2),turn:(R()-.5)*1.6,sz,t:0,d:T.boss?2.8:1+R()*.7,c:T.c,alt,ph:R()*TAU,boss:!!T.boss,r:T.r};
+ if(sk){ // Luftschiff: langsames Absacken mit wenig Drehung; die Hülle brennt von einem Ende her Stück für Stück weg
+  f.vr=(R()<.5?-1:1)*(.12+R()*.16);f.turn*=.25;f.d=4;f.vx*=.6;f.vy*=.6;
+  const dir=R()<.5?1:-1,ps=PARTS[n];f.burn=ps.map(p=>Math.max(.03,.08+.74*(.5+dir*p.oy)+(R()-.5)*.14));
+ }
+ falls.push(f);
 }
 function impact(f){
  boom(f.x,f.y,f.r*(f.boss?6:3.6));
- fadeOld();scorch.push({x:f.x,y:f.y,s:f.r*(f.boss?5.5:3),r:R()*TAU,l:30,k:R()*3|0,crater:1});
- scatter(f.n,f.x,f.y,f.rot,f.sz*.6,f.c,f.boss?9:2+(R()*2|0),3,f.boss?1.2:.7,Math.atan2(f.vy,f.vx));
+ const sk=AS[f.n+'_sk']?f.n+'_sk':'';
+ fadeOld();scorch.push({x:f.x,y:f.y,s:f.r*(f.boss?5.5:3),r:R()*TAU,l:30,k:R()*3|0,crater:1,hulk:sk,hr:f.rot,hs:f.sz*.74});
+ scatter(f.n,f.x,f.y,f.rot,f.sz*.6,sk?'#4a403a':f.c,sk?5:f.boss?9:2+(R()*2|0),3,f.boss?1.2:.7,Math.atan2(f.vy,f.vx));
  for(let i=0;i<(f.boss?8:3);i++)puff(f.x+(R()-.5)*f.r,f.y+(R()-.5)*f.r,f.r*(.9+R()*.8),1+R()*.6,0,(R()-.5)*50,(R()-.5)*50);
  S.trauma=Math.min(1,S.trauma+(f.boss?.5:.05));snd(f.boss?'big':'blast',f.x);
 }
@@ -195,7 +202,8 @@ function draw(){
  for(const k of scorch){k.l-=dt;
   if(k.crater){const aB=Math.max(0,Math.min(1,(k.l-8)/8)),aN=Math.max(0,Math.min(1,k.l/8));
    spr('black'+k.k,k.x,k.y,k.s,k.r,BLK,.6*aB,9);spr('crater',k.x,k.y,k.s*.42,k.r,BLK,.55*aB,9);
-   spr('crater',k.x,k.y,k.s*.62,k.r,BLK,aN,10)}
+   spr('crater',k.x,k.y,k.s*.62,k.r,BLK,aN,10);
+   if(k.hulk)spr(k.hulk,k.x,k.y,k.hs,k.hr,[.42,.39,.35],Math.max(0,Math.min(1,(k.l-12)/5)))}
   else spr('black'+k.k,k.x,k.y,k.s,k.r,BLK,.5*Math.min(1,k.l/3),9)}
  scorch=scorch.filter(k=>k.l>0);
  // Lager: warmes Fensterlicht, leicht flackernd; Stellung: Lampen an den vier Platten
@@ -217,17 +225,28 @@ function draw(){
  // abstürzende Flugzeuge
  for(const f of falls){
   f.t+=dt;const q=Math.min(1,f.t/f.d),a=Math.atan2(f.vy,f.vx)+f.turn*dt,sp=Math.hypot(f.vx,f.vy)*(1-.35*dt);
-  f.vx=Math.cos(a)*sp;f.vy=Math.sin(a)*sp;f.x+=f.vx*dt;f.y+=f.vy*dt;f.rot+=f.vr*dt*(1+q*3);
-  const sc=1-.42*q*q,sk=AS[f.n+'_sk']?f.n+'_sk':'',roll=sk?1:.72+.28*Math.cos(f.t*10+f.ph),h=f.alt*(1-q*q),k=1-q*.4,col=rgb(f.c),w=f.sz*sc*roll,hh2=f.sz*sc;
+  f.vx=Math.cos(a)*sp;f.vy=Math.sin(a)*sp;f.x+=f.vx*dt;f.y+=f.vy*dt;f.rot+=f.vr*dt*(1+q*(f.burn?.5:3));
+  const sc=1-(f.burn?.26:.42)*q*q,sk=AS[f.n+'_sk']?f.n+'_sk':'',roll=sk?1:.72+.28*Math.cos(f.t*10+f.ph),h=f.alt*(1-q*q),k=1-q*.4,col=rgb(f.c),w=f.sz*sc*roll,hh2=f.sz*sc;
   sprWH(f.n,f.x+h*.6,f.y+h,w*.94,hh2*.94,f.rot,BLK,.32,9);
-  if(sk){const hull=Math.max(0,1-q*2.2); // Hülle verbrennt in der ersten Hälfte des Sturzes
-   sprWH(sk,f.x,f.y,w,hh2,f.rot,[.95,.86,.74],1);sprWH(sk,f.x,f.y,w,hh2,f.rot,[1,.45,.15],.35*(1-q),7);
-   if(hull>0)sprWH(f.n,f.x,f.y,w,hh2,f.rot,[col[0]*k,col[1]*k*(.6+.4*hull),col[2]*k*(.5+.5*hull)],hull);
-   for(let i=0;i<3;i++){const fa=f.ph+i*2.1+f.t*.7,fr=f.sz*sc*(.12+.22*((i*.37+f.t*.3)%1));spr('exp'+(1+((f.t*14+i*3)|0)%5),f.x+Math.cos(fa)*fr,f.y+Math.sin(fa)*fr,f.sz*sc*(.3+.25*hull),fa,'#ffffff',.5+.5*hull,1)}
+  if(sk){
+   sprWH(sk,f.x,f.y,w,hh2,f.rot,[.9,.84,.76],1);sprWH(sk,f.x,f.y,w,hh2,f.rot,[1,.42,.12],.3*(1-q),7); // Gerippe, anfangs glühend
+   const cr=Math.cos(f.rot),sr=Math.sin(f.rot),ps=PARTS[f.n];
+   for(let i=0;i<3;i++){ // Restfeuer und Rauch am Gerippe, bis zum Einschlag
+    const o=(((i*.37+f.ph)%1)-.5)*.6,px=f.x-o*hh2*sr,py=f.y+o*hh2*cr,fs=f.sz*sc*(.2+.06*Math.sin(f.t*9+i*2));
+    spr('exp'+(1+((f.t*12+i*3)|0)%5),px,py,fs,i*2.3+f.t,'#ffffff',.75,1);lite(px,py,fs*2,[1,.55,.22],.45);
+    if(R()<dt*4)puff(px,py,f.r*sc*(.3+R()*.25),.9+R()*.5,1,-f.vx*.2,-f.vy*.2-14)}
+   for(let i=0;i<ps.length;i++){ // Hüllenstücke: erst verkohlen, dann wegbrennen; an der Brandkante Flammen
+    const p=ps[i],b=f.burn[i],u=(q-b)/.16;if(u>=1)continue;
+    const px=f.x+(p.ox*w*cr-p.oy*hh2*sr),py=f.y+(p.ox*w*sr+p.oy*hh2*cr),ch=u>0?1-u*.75:1,al=u>0?1-u*u:1;
+    sprWH(p.k,px,py,p.fw*w,p.fh*hh2,f.rot,[col[0]*k*ch,col[1]*k*ch*ch,col[2]*k*ch*ch],al);
+    if(u>-.25){const fl=Math.min(1,(u+.25)*3)*(1-Math.max(0,u)*.6),fs=Math.max(p.fw*w,p.fh*hh2)*(.9+.5*Math.max(0,u));
+     spr('exp'+(1+((f.t*13+i*2)|0)%5),px,py,fs,i*1.7+f.t*1.5,'#ffffff',.85*fl,1);lite(px,py,fs*1.6,[1,.58,.24],.5*fl);
+     if(R()<dt*5)puff(px,py,f.r*sc*(.35+R()*.3),.8+R()*.5,1,-f.vx*.2,-f.vy*.2-14)}
+   }
   }else sprWH(f.n,f.x,f.y,w,hh2,f.rot,[col[0]*k,col[1]*k,col[2]*k],1);
   if(!sk)spr('exp'+(1+((f.t*16+f.ph*3)|0)%5),f.x,f.y,f.sz*sc*.55,f.ph+f.t*3,'#ffffff',.9,1);
-  if(R()<dt*(f.boss?40:24))puff(f.x,f.y,f.r*sc*(f.boss?.9:1.3),.9+R()*.5,1,-f.vx*.15,-f.vy*.15);
-  lite(f.x,f.y,f.sz*1.7,[1,.58,.24],.8+.3*Math.sin(f.t*31+f.ph));
+  if(!sk&&R()<dt*(f.boss?40:24))puff(f.x,f.y,f.r*sc*(f.boss?.9:1.3),.9+R()*.5,1,-f.vx*.15,-f.vy*.15);
+  if(!sk)lite(f.x,f.y,f.sz*1.7,[1,.58,.24],.8+.3*Math.sin(f.t*31+f.ph));
   if(q>=1)impact(f);
  }
  falls=falls.filter(f=>f.t<f.d);
