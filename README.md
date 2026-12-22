@@ -29,3 +29,7 @@ Der Synthwave-Soundtrack und alle Effekte entstehen im Browser mit Web Audio. Di
 ## Speicherstand
 
 Rekord, Chips und Verbesserungen liegen im `localStorage` des Browsers. Läuft die Seite als Claude-Artifact, werden sie zusätzlich in dessen privater Nutzer-Datenbank gesichert.
+
+## FLAK
+
+Im Ordner [`flak/`](flak/) liegt ein Ableger mit gleichem Spielkern: nächtliche Flugabwehr im Zweiten-Weltkrieg-Look, WebGL-Renderer mit Licht und Normal Maps, vier Bosse und aufgenommene Marschmusik. Details in [`flak/README.md`](flak/README.md).
