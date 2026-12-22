@@ -1309,31 +1309,42 @@ function boom(x,y,s,small){
  fadeOld();scorch.push({x,y,s:s*.8,r:R()*TAU,l:9,k:R()*3|0});
 }
 // Trümmer: zufällige Teile eines Flugzeugs (Tragflächen, Bug, Rumpf, Heck), die auseinanderfliegen und zu Boden trudeln
-function scatter(n,x,y,rot,sz,col,count,alt,speed,heading){
- const P=PARTS[n];if(!P)return;const c=Math.cos(rot),s=Math.sin(rot),idx=P.map((_,i)=>i).sort(()=>R()-.5).slice(0,count);
+// Teile wegschleudern: entweder 'count' zufällige oder genau die in 'list' genannten
+function scatter(n,x,y,rot,sz,col,count,alt,speed,heading,list){
+ const P=PARTS[n];if(!P)return;const c=Math.cos(rot),s=Math.sin(rot),idx=list||P.map((_,i)=>i).sort(()=>R()-.5).slice(0,count);
  for(const i of idx){if(debris.length>150)break;const p=P[i],lx=p.ox*sz,ly=p.oy*sz,dx=lx*c-ly*s,dy=lx*s+ly*c,a=Math.atan2(dy,dx)+(R()-.5)*1.1,v=(40+R()*110)*speed,l=.7+R()*.8;
   debris.push({k:p.k,x:x+dx,y:y+dy,vx:Math.cos(a)*v+Math.cos(heading)*30,vy:Math.sin(a)*v+Math.sin(heading)*30,w:p.fw*sz,h:p.fh*sz,rot,vr:(R()-.5)*11,l,m:l,c:col,alt,sm:R()<.5})}
 }
 // Abschuss: Das Flugzeug explodiert nicht sofort. Es verliert ein Teil, fängt Feuer, trudelt, wird beim Fallen kleiner
 // und schlägt schließlich auf dem Boden ein (Explosion, Krater, restliche Trümmer).
+// Jedes Flugzeug besteht aus genau seinen Teilen: was beim Abschuss abbricht, fehlt dem stürzenden Rumpf,
+// und beim Einschlag fliegt jedes übrige Teil entweder weg oder bleibt als Wrack liegen – nie beides.
 function wreck(e){
  const T=e.T,n=SPR[e.k]||'drone',sz=T.r*(T.boss?3.4:3.7),ha=e.ha===undefined?Math.atan2(-e.y,-e.x):e.ha,v=T.v*(S.vM||1)*(T.boss?.7:.95)+18,alt=T.boss?26:10+T.r*.5;
- const sk=!!AS[n+'_sk'];
- if(sk){for(let i=0;i<2;i++)boom(e.x+(R()-.5)*T.r*1.6,e.y+(R()-.5)*T.r*1.6,T.r*1.2,1)}
- else{boom(e.x,e.y,T.r*(T.boss?3:2.3),1);scatter(n,e.x,e.y,ha+Math.PI/2,sz,T.c,T.boss?3:R()<.6?1:0,alt,1,ha)}
- if(falls.length>60){boom(e.x,e.y,T.r*4.4);return}
+ const sk=!!AS[n+'_sk'],np=(PARTS[n]||[]).length;
+ if(falls.length>60){boom(e.x,e.y,T.r*4.4);if(!sk)scatter(n,e.x,e.y,ha+Math.PI/2,sz,T.c,np,alt,1,ha);return} // zu viel los: das Flugzeug zerlegt sich sofort vollständig
  const f={n,x:e.x,y:e.y,vx:Math.cos(ha)*v,vy:Math.sin(ha)*v,rot:ha+Math.PI/2,vr:(R()<.5?-1:1)*(1.2+R()*2.2),turn:(R()-.5)*1.6,sz,t:0,d:T.boss?2.8:1+R()*.7,c:T.c,alt,ph:R()*TAU,boss:!!T.boss,r:T.r};
  if(sk){ // Luftschiff: langsames Absacken mit wenig Drehung; die Hülle brennt von einem Ende her Stück für Stück weg
+  for(let i=0;i<2;i++)boom(e.x+(R()-.5)*T.r*1.6,e.y+(R()-.5)*T.r*1.6,T.r*1.2,1);
   f.vr=(R()<.5?-1:1)*(.12+R()*.16);f.turn*=.25;f.d=4;f.vx*=.6;f.vy*=.6;
   const dir=R()<.5?1:-1,ps=PARTS[n];f.burn=ps.map(p=>Math.max(.03,.08+.74*(.5+dir*p.oy)+(R()-.5)*.14));
+ }else{ // Flugzeug: oft bricht eine Tragfläche (Teil 0 oder 1) ab, beim Boss auch beide
+  boom(e.x,e.y,T.r*(T.boss?3:2.3),1);
+  const lost=[0,1].sort(()=>R()-.5).slice(0,T.boss?1+(R()*2|0):R()<.6?1:0);
+  f.has=Array.from({length:np},(_,i)=>!lost.includes(i));
+  if(lost.length)scatter(n,e.x,e.y,ha+Math.PI/2,sz,T.c,0,alt,1,ha,lost);
  }
  falls.push(f);
 }
 function impact(f){
  boom(f.x,f.y,f.r*(f.boss?6:3.6));
- const sk=AS[f.n+'_sk']?f.n+'_sk':'';
- fadeOld();scorch.push({x:f.x,y:f.y,s:f.r*(f.boss?5.5:3),r:R()*TAU,l:30,k:R()*3|0,crater:1,hulk:sk||f.n,hr:f.rot,hs:f.sz*(sk?.74:.56),ph:R()*TAU});
- scatter(f.n,f.x,f.y,f.rot,f.sz*.6,sk?'#4a403a':f.c,sk?5:f.boss?9:2+(R()*2|0),3,f.boss?1.2:.7,Math.atan2(f.vy,f.vx));
+ const sk=AS[f.n+'_sk']?f.n+'_sk':'',sc=f.burn?.74:.58;let stay=null;
+ if(!sk){ // übrige Teile: ein Teil bleibt immer liegen, die anderen fliegen mit halber Wahrscheinlichkeit weg
+  const rem=f.has.map((h,i)=>h?i:-1).filter(i=>i>=0),keep=rem.includes(3)?3:rem[0],fly=rem.filter(i=>i!==keep&&R()<.5);
+  stay=rem.filter(i=>!fly.includes(i));
+  if(fly.length)scatter(f.n,f.x,f.y,f.rot,f.sz*sc,f.c,0,3,f.boss?1.2:.7,Math.atan2(f.vy,f.vx),fly);
+ }
+ fadeOld();scorch.push({x:f.x,y:f.y,s:f.r*(f.boss?5.5:3),r:R()*TAU,l:30,k:R()*3|0,crater:1,hulk:sk||f.n,hp:stay,hr:f.rot,hs:f.sz*sc,ph:R()*TAU});
  for(let i=0;i<(f.boss?8:3);i++)puff(f.x+(R()-.5)*f.r,f.y+(R()-.5)*f.r,f.r*(.9+R()*.8),1+R()*.6,0,(R()-.5)*50,(R()-.5)*50);
  S.trauma=Math.min(1,S.trauma+(f.boss?.5:.05));snd(f.boss?'big':'blast',f.x);
 }
@@ -1348,7 +1359,9 @@ function draw(){
   if(k.crater){const aB=Math.max(0,Math.min(1,(k.l-8)/8)),aN=Math.max(0,Math.min(1,k.l/8));
    spr('black'+k.k,k.x,k.y,k.s,k.r,BLK,.6*aB,9);spr('crater',k.x,k.y,k.s*.42,k.r,BLK,.55*aB,9);
    spr('crater',k.x,k.y,k.s*.62,k.r,BLK,aN,10);
-   if(k.hulk){spr(k.hulk,k.x,k.y,k.hs,k.hr,[.3,.28,.25],Math.max(0,Math.min(1,(k.l-12)/5)));
+   if(k.hulk){const ha=Math.max(0,Math.min(1,(k.l-12)/5)),HC=[.3,.28,.25];
+    if(k.hp){const c=Math.cos(k.hr),s=Math.sin(k.hr);for(const i of k.hp){const q=PARTS[k.hulk][i];sprWH(q.k,k.x+(q.ox*c-q.oy*s)*k.hs,k.y+(q.ox*s+q.oy*c)*k.hs,q.fw*k.hs,q.fh*k.hs,k.hr,HC,ha)}}
+    else spr(k.hulk,k.x,k.y,k.hs,k.hr,HC,ha);
     const b=Math.max(0,Math.min(1,(k.l-19)/3)); // das Wrack brennt die ersten Sekunden
     if(b>0){spr('exp'+(1+((S.t*11+k.ph*5)|0)%5),k.x,k.y,k.hs*.42*(.8+.2*b),k.ph+S.t,'#ffffff',.85*b,1);lite(k.x,k.y,k.hs*1.3,[1,.56,.22],.7*b*(.85+.15*Math.sin(S.t*23+k.ph)));if(R()<dt*3)puff(k.x,k.y,k.hs*.3,1.2,1,0,-16)}}}
   else spr('black'+k.k,k.x,k.y,k.s,k.r,BLK,.5*Math.min(1,k.l/3),9)}
@@ -1375,7 +1388,9 @@ function draw(){
   f.t+=dt;const q=Math.min(1,f.t/f.d),a=Math.atan2(f.vy,f.vx)+f.turn*dt,sp=Math.hypot(f.vx,f.vy)*(1-.35*dt);
   f.vx=Math.cos(a)*sp;f.vy=Math.sin(a)*sp;f.x+=f.vx*dt;f.y+=f.vy*dt;f.rot+=f.vr*dt*(1+q*(f.burn?.5:3));
   const sc=1-(f.burn?.26:.42)*q*q,sk=AS[f.n+'_sk']?f.n+'_sk':'',roll=sk?1:.72+.28*Math.cos(f.t*10+f.ph),h=f.alt*(1-q*q),k=1-q*.4,col=rgb(f.c),w=f.sz*sc*roll,hh2=f.sz*sc;
-  sprWH(f.n,f.x+h*.6,f.y+h,w*.94,hh2*.94,f.rot,BLK,.32,9);
+  const pc=Math.cos(f.rot),psn=Math.sin(f.rot),PP=PARTS[f.n];
+  if(f.has){for(let i=0;i<PP.length;i++)if(f.has[i]){const q=PP[i];sprWH(q.k,f.x+h*.6+(q.ox*w*pc-q.oy*hh2*psn)*.94,f.y+h+(q.ox*w*psn+q.oy*hh2*pc)*.94,q.fw*w*.94,q.fh*hh2*.94,f.rot,BLK,.32,9)}}
+  else sprWH(f.n,f.x+h*.6,f.y+h,w*.94,hh2*.94,f.rot,BLK,.32,9);
   if(sk){
    sprWH(sk,f.x,f.y,w,hh2,f.rot,[.9,.84,.76],1);sprWH(sk,f.x,f.y,w,hh2,f.rot,[1,.42,.12],.3*(1-q),7); // Gerippe, anfangs glühend
    const cr=Math.cos(f.rot),sr=Math.sin(f.rot),ps=PARTS[f.n];
@@ -1391,7 +1406,8 @@ function draw(){
      spr('exp'+(1+((f.t*13+i*2)|0)%5),px,py,fs,i*1.7+f.t*1.5,'#ffffff',.85*fl,1);lite(px,py,fs*1.6,[1,.58,.24],.5*fl);
      if(R()<dt*5)puff(px,py,f.r*sc*(.35+R()*.3),.8+R()*.5,1,-f.vx*.2,-f.vy*.2-14)}
    }
-  }else sprWH(f.n,f.x,f.y,w,hh2,f.rot,[col[0]*k,col[1]*k,col[2]*k],1);
+  }else if(f.has){for(let i=0;i<PP.length;i++)if(f.has[i]){const q=PP[i];sprWH(q.k,f.x+q.ox*w*pc-q.oy*hh2*psn,f.y+q.ox*w*psn+q.oy*hh2*pc,q.fw*w,q.fh*hh2,f.rot,[col[0]*k,col[1]*k,col[2]*k],1)}}
+  else sprWH(f.n,f.x,f.y,w,hh2,f.rot,[col[0]*k,col[1]*k,col[2]*k],1);
   if(!sk)spr('exp'+(1+((f.t*16+f.ph*3)|0)%5),f.x,f.y,f.sz*sc*.55,f.ph+f.t*3,'#ffffff',.9,1);
   if(!sk&&R()<dt*(f.boss?40:24))puff(f.x,f.y,f.r*sc*(f.boss?.9:1.3),.9+R()*.5,1,-f.vx*.15,-f.vy*.15);
   if(!sk)lite(f.x,f.y,f.sz*1.7,[1,.58,.24],.8+.3*Math.sin(f.t*31+f.ph));
